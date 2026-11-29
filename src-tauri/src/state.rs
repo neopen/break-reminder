@@ -54,6 +54,8 @@ pub struct SchedulerState {
     pub generation: AtomicU64,
     pub next_at: Mutex<Option<DateTime<Local>>>,
     pub lock_tx: Mutex<Option<oneshot::Sender<LockOutcome>>>,
+    /// 智能免打扰累计顺延的秒数，真正触发一次提醒后清零。
+    pub deferred_seconds: AtomicU64,
 }
 
 #[derive(Default)]

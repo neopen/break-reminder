@@ -33,6 +33,10 @@ const MAX_SLEEP_MS: i64 = 5 * 60 * 1000;
 const RESUME_GAP_MS: i64 = 30 * 1000;
 /// 休眠/锁屏检测轮询间隔；即使提醒未运行也能感知唤醒。
 const RESUME_WATCH_INTERVAL: StdDuration = StdDuration::from_secs(2);
+/// 检测到全屏/会议时每次顺延的时长。
+const DEFER_STEP_SECS: u64 = 5 * 60;
+/// 单次提醒最多累计顺延的时长，超过后照常提醒。
+const MAX_DEFER_SECS: u64 = 30 * 60;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -48,6 +52,20 @@ pub struct SchedulerStatus {
 pub struct ReminderEvent {
     pub mode: String,
     pub sound_enabled: bool,
+}
+
+/// 提醒前的预告事件，前端用于弹出轻提示。
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreNoticeEvent {
+    pub seconds: u32,
+}
+
+/// 因全屏/会议而顺延提醒的事件。
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReminderPostponedEvent {
+    pub minutes: u32,
 }
 
 pub fn status(app: &AppHandle) -> SchedulerStatus {
@@ -66,6 +84,8 @@ pub fn status(app: &AppHandle) -> SchedulerStatus {
 
 pub fn emit_status(app: &AppHandle) {
     let _ = app.emit("scheduler-status", status(app));
+    // 托盘菜单里的「下次提醒」时间跟随调度状态刷新。
+    crate::tray::refresh_menu(app);
 }
 
 pub fn start(app: &AppHandle) -> Result<(), String> {
@@ -91,6 +111,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
     }
 
     let next = now + Duration::minutes(config.interval_minutes as i64);
+    state.scheduler.deferred_seconds.store(0, Ordering::SeqCst);
     *state
         .scheduler
         .next_at
@@ -111,6 +132,7 @@ pub fn stop(app: &AppHandle) {
     if let Ok(mut slot) = state.scheduler.next_at.lock() {
         *slot = None;
     }
+    state.scheduler.deferred_seconds.store(0, Ordering::SeqCst);
     if let Some(sender) = take_lock_sender(app) {
         let _ = sender.send(LockOutcome::Skipped);
     }
@@ -222,6 +244,65 @@ pub fn resolve_lock(app: &AppHandle, outcome: LockOutcome) {
     }
     lock::close(app);
     emit_status(app);
+}
+
+/// 立即开始一次休息，不等待下一个提醒周期。
+pub fn rest_now(app: &AppHandle) -> Result<(), String> {
+    if app.get_webview_window("lock").is_some() {
+        return Err("休息提醒已经打开了".to_string());
+    }
+
+    let config = current_config(app);
+    let duration_secs = config.lock_minutes.clamp(1, 30).saturating_mul(60) as u64;
+    let running = app
+        .state::<AppState>()
+        .scheduler
+        .running
+        .load(Ordering::SeqCst);
+
+    // 先把下一轮计划推到休息结束之后，避免休息期间再次触发提醒。
+    if running {
+        set_next(
+            app,
+            Local::now()
+                + Duration::seconds(duration_secs as i64)
+                + Duration::minutes(config.interval_minutes as i64),
+        );
+    }
+
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let outcome = run_lock(&handle, duration_secs, config.force_lock).await;
+        let still_running = handle
+            .state::<AppState>()
+            .scheduler
+            .running
+            .load(Ordering::SeqCst);
+
+        match outcome {
+            LockOutcome::Completed => {
+                record_activity(&handle);
+                if config.system_lock {
+                    lock_system();
+                }
+            }
+            LockOutcome::Snoozed(minutes) => {
+                if still_running {
+                    set_next(
+                        &handle,
+                        Local::now() + Duration::minutes(minutes.clamp(1, 120) as i64),
+                    );
+                }
+            }
+            LockOutcome::Skipped => {
+                if still_running {
+                    schedule_next(&handle, &config, Local::now());
+                }
+            }
+        }
+    });
+
+    Ok(())
 }
 
 pub fn on_lock_destroyed(app: &AppHandle) {
@@ -445,6 +526,9 @@ fn spawn_loop(app: AppHandle, generation: u64) {
 }
 
 async fn run_loop(app: AppHandle, generation: u64) {
+    // 记录已经预告过的目标时间，避免同一个提醒重复预告。
+    let mut pre_notified_for: Option<DateTime<Local>> = None;
+
     loop {
         let (running, current, next) = {
             let state = app.state::<AppState>();
@@ -462,8 +546,21 @@ async fn run_loop(app: AppHandle, generation: u64) {
             break;
         };
 
+        let config = current_config(&app);
+        let pre_seconds = config.pre_notice_seconds.min(60) as i64;
+        let pre_at = if pre_seconds > 0 {
+            Some(next - Duration::seconds(pre_seconds))
+        } else {
+            None
+        };
+
         let sleep_started = Local::now();
-        let wait_ms = (next - sleep_started)
+        // 有预告时先睡到预告时刻，正式提醒由下一轮循环处理。
+        let sleep_target = match pre_at {
+            Some(at) if pre_notified_for != Some(next) && sleep_started < at => at,
+            _ => next,
+        };
+        let wait_ms = (sleep_target - sleep_started)
             .num_milliseconds()
             .clamp(0, MAX_SLEEP_MS);
         tokio::time::sleep(StdDuration::from_millis((wait_ms + 50) as u64)).await;
@@ -497,6 +594,32 @@ async fn run_loop(app: AppHandle, generation: u64) {
         if latest_next != Some(next) {
             continue;
         }
+
+        // 提醒前的预告：只发一次，且仅在提醒仍然有效时发出。
+        if let Some(at) = pre_at {
+            if pre_notified_for != Some(next) && woke_at >= at && woke_at < next {
+                pre_notified_for = Some(next);
+                let cfg = current_config(&app);
+                if !is_system_locked()
+                    && !cfg.do_not_disturb.is_active(woke_at.time())
+                    && cfg.is_within_work_window(woke_at)
+                {
+                    let seconds = (next - woke_at).num_seconds().clamp(1, 60) as u32;
+                    if let Err(error) = app
+                        .notification()
+                        .builder()
+                        .title("⏰ 马上就该休息啦")
+                        .body(format!("{seconds} 秒后开始休息，先保存一下手上的工作吧。"))
+                        .show()
+                    {
+                        eprintln!("[scheduler] 发送预告通知失败: {error}");
+                    }
+                    let _ = app.emit("reminder-pre", PreNoticeEvent { seconds });
+                }
+                continue;
+            }
+        }
+
         if Local::now() < next {
             continue;
         }
@@ -533,6 +656,32 @@ async fn run_loop(app: AppHandle, generation: u64) {
             stop(&app);
             break;
         }
+
+        // 智能免打扰：全屏播放、演示或会议中先把提醒顺延，累计不超过 30 分钟。
+        if config.smart_dnd && is_busy_mode() {
+            let state = app.state::<AppState>();
+            let deferred = state.scheduler.deferred_seconds.load(Ordering::SeqCst);
+            if deferred < MAX_DEFER_SECS {
+                let extra = DEFER_STEP_SECS.min(MAX_DEFER_SECS - deferred);
+                state
+                    .scheduler
+                    .deferred_seconds
+                    .fetch_add(extra, Ordering::SeqCst);
+                set_next(&app, now + Duration::seconds(extra as i64));
+                let _ = app.emit(
+                    "reminder-postponed",
+                    ReminderPostponedEvent {
+                        minutes: (extra / 60).max(1) as u32,
+                    },
+                );
+                continue;
+            }
+        }
+        // 真正触发提醒后，顺延额度重新计算。
+        app.state::<AppState>()
+            .scheduler
+            .deferred_seconds
+            .store(0, Ordering::SeqCst);
 
         match config.notification_type {
             NotificationType::Desktop => {
@@ -585,13 +734,14 @@ async fn run_loop(app: AppHandle, generation: u64) {
 async fn run_lock(app: &AppHandle, duration_secs: u64, force_lock: bool) -> LockOutcome {
     let (sender, receiver) = tokio::sync::oneshot::channel();
 
-    store_lock_sender(app, sender);
-
+    // 先清理旧窗口再登记回执通道：销毁旧窗口会触发 on_lock_destroyed，
+    // 若此时通道已登记，会被误判为本次休息已被取消。
     if let Err(error) = lock::open(app, duration_secs, force_lock) {
         eprintln!("[scheduler] 打开锁屏失败: {error}");
         let _ = take_lock_sender(app);
         return LockOutcome::Skipped;
     }
+    store_lock_sender(app, sender);
 
     let result = tokio::time::timeout(StdDuration::from_secs(duration_secs + 5), receiver).await;
     let outcome = match result {
@@ -704,6 +854,29 @@ fn is_system_locked() -> bool {
 
 #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
 fn is_system_locked() -> bool {
+    false
+}
+
+/// 当前是否处于全屏应用、演示或会议等不方便打扰的状态。
+/// 使用 Windows 的通知状态查询，能覆盖全屏播放、投屏演示与专注模式。
+#[cfg(target_os = "windows")]
+fn is_busy_mode() -> bool {
+    use windows_sys::Win32::UI::Shell::{
+        QUERY_USER_NOTIFICATION_STATE, QUNS_BUSY, QUNS_PRESENTATION_MODE,
+        QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
+    };
+
+    let mut state: QUERY_USER_NOTIFICATION_STATE = 0;
+    let result = unsafe { SHQueryUserNotificationState(&mut state) };
+    result >= 0
+        && matches!(
+            state,
+            QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE
+        )
+}
+
+#[cfg(not(target_os = "windows"))]
+fn is_busy_mode() -> bool {
     false
 }
 

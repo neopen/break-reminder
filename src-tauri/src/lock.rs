@@ -22,7 +22,12 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 use crate::keyboard;
 use crate::state::{AppState, LockConfig};
 
-/// 打开全屏置顶的提醒窗口，并同步启用键盘拦截。
+/// 锁屏窗口的标签：主屏为 `lock`，其余屏幕为 `lock-<序号>`。
+fn is_lock_label(label: &str) -> bool {
+    label == "lock" || label.starts_with("lock-")
+}
+
+/// 打开全屏置顶的提醒窗口（每个显示器一个），并同步启用键盘拦截。
 pub fn open(app: &AppHandle, duration_secs: u64, force_lock: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
 
@@ -39,27 +44,9 @@ pub fn open(app: &AppHandle, duration_secs: u64, force_lock: bool) -> Result<(),
 
     let generation = state.lock_generation.fetch_add(1, Ordering::SeqCst) + 1;
 
-    if let Some(existing) = app.get_webview_window("lock") {
-        let _ = existing.destroy();
-    }
-
-    // 直接创建并显示窗口；lock.html 内置深色启动画面，避免加载期间白屏。
-    let window = WebviewWindowBuilder::new(app, "lock", WebviewUrl::App("lock.html".into()))
-        .title("健康提醒")
-        .fullscreen(true)
-        .always_on_top(true)
-        .decorations(false)
-        .skip_taskbar(true)
-        .resizable(false)
-        .focused(true)
-        .visible(true)
-        .background_color(tauri::window::Color(26, 26, 46, 255))
-        .build()
-        .map_err(|error| format!("创建锁屏窗口失败: {error}"))?;
-
-    let _ = window.show();
-    let _ = window.set_focus();
-    let _ = window.set_always_on_top(true);
+    // 清理可能残留的旧窗口，避免重复触发时叠加。
+    destroy_windows(app);
+    create_windows(app)?;
 
     keyboard::start()?;
 
@@ -75,12 +62,25 @@ pub fn open(app: &AppHandle, duration_secs: u64, force_lock: bool) -> Result<(),
                 break;
             }
 
-            let Some(window) = handle.get_webview_window("lock") else {
+            let labels: Vec<String> = handle
+                .webview_windows()
+                .into_keys()
+                .filter(|label| is_lock_label(label))
+                .collect();
+            if labels.is_empty() {
                 break;
-            };
+            }
 
-            let _ = window.set_always_on_top(true);
-            let _ = window.set_focus();
+            for label in labels {
+                let Some(window) = handle.get_webview_window(&label) else {
+                    continue;
+                };
+                let _ = window.set_always_on_top(true);
+                // 只让主屏窗口持续抢焦点，避免多屏互相抢占。
+                if label == "lock" {
+                    let _ = window.set_focus();
+                }
+            }
         }
     });
 
@@ -100,16 +100,100 @@ pub fn open(app: &AppHandle, duration_secs: u64, force_lock: bool) -> Result<(),
     Ok(())
 }
 
-/// 关闭锁屏窗口并停止键盘拦截。
+/// 在每个显示器上创建覆盖全屏的提醒窗口，仅主屏获得焦点。
+fn create_windows(app: &AppHandle) -> Result<(), String> {
+    let monitors = app.available_monitors().unwrap_or_default();
+
+    // 拿不到显示器信息时退化为单窗口全屏。
+    if monitors.is_empty() {
+        let window = WebviewWindowBuilder::new(app, "lock", WebviewUrl::App("lock.html".into()))
+            .title("健康提醒")
+            .fullscreen(true)
+            .always_on_top(true)
+            .decorations(false)
+            .skip_taskbar(true)
+            .resizable(false)
+            .focused(true)
+            .visible(true)
+            .background_color(tauri::window::Color(26, 26, 46, 255))
+            .build()
+            .map_err(|error| format!("创建锁屏窗口失败: {error}"))?;
+
+        let _ = window.show();
+        let _ = window.set_focus();
+        return Ok(());
+    }
+
+    // 找出主显示器：优先匹配系统主屏，匹配不到就用第一块屏。
+    let primary_monitor = app.primary_monitor().ok().flatten();
+    let primary_key = primary_monitor
+        .as_ref()
+        .map(|monitor| (*monitor.position(), *monitor.size()));
+    let primary_index = monitors
+        .iter()
+        .position(|monitor| {
+            primary_key.map_or(false, |key| key == (*monitor.position(), *monitor.size()))
+        })
+        .unwrap_or(0);
+
+    for (index, monitor) in monitors.iter().enumerate() {
+        let is_primary = index == primary_index;
+        let label = if is_primary {
+            "lock".to_string()
+        } else {
+            format!("lock-{index}")
+        };
+
+        let position = monitor.position();
+        let size = monitor.size();
+
+        let window = WebviewWindowBuilder::new(app, label, WebviewUrl::App("lock.html".into()))
+            .title("健康提醒")
+            .always_on_top(true)
+            .decorations(false)
+            .skip_taskbar(true)
+            .resizable(false)
+            .visible(false)
+            .background_color(tauri::window::Color(26, 26, 46, 255))
+            .build()
+            .map_err(|error| format!("创建锁屏窗口失败: {error}"))?;
+
+        // 用物理像素定位与缩放，避免多屏不同缩放比下的坐标换算误差。
+        let _ = window.set_position(tauri::PhysicalPosition::new(position.x, position.y));
+        let _ = window.set_size(tauri::PhysicalSize::new(size.width, size.height));
+        let _ = window.show();
+
+        if is_primary {
+            let _ = window.set_focus();
+        }
+    }
+
+    Ok(())
+}
+
+/// 关闭全部锁屏窗口并停止键盘拦截。
 pub fn close(app: &AppHandle) {
     keyboard::stop();
 
     let state = app.state::<AppState>();
     state.lock_generation.fetch_add(1, Ordering::SeqCst);
 
-    if let Some(window) = app.get_webview_window("lock") {
+    destroy_windows(app);
+}
+
+fn destroy_windows(app: &AppHandle) {
+    let labels: Vec<String> = app
+        .webview_windows()
+        .into_keys()
+        .filter(|label| is_lock_label(label))
+        .collect();
+
+    for label in labels {
+        let Some(window) = app.get_webview_window(&label) else {
+            continue;
+        };
         if let Err(error) = window.destroy() {
-            eprintln!("[lock] destroy 失败: {error}，尝试 close");
+            eprintln!("[lock] 销毁 {label} 失败: {error}，尝试 close");
             let _ = window.close();
         }
     }

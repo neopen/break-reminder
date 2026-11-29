@@ -38,7 +38,7 @@ const META: Record<ParameterKind, { icon: string; title: string; subtitle: strin
   duration: { icon: '🧘', title: '休息时长', subtitle: '锁屏休息倒计时的时长' },
   schedule: { icon: '🗓', title: '工作时段', subtitle: '只在设定时段内触发提醒' },
   mode: { icon: '🔔', title: '提醒方式', subtitle: '弹窗通知，或全屏强制休息' },
-  sound: { icon: '🔊', title: '提示声音', subtitle: '提醒时播放提示音' },
+  sound: { icon: '🔊', title: '提示声音', subtitle: '提醒音效与提醒前的预告' },
   dnd: { icon: '🌙', title: '免打扰', subtitle: '午休与自定义时段内不提醒' },
   system: { icon: '⚙', title: '系统与统计', subtitle: '开机启动、系统锁屏与今日数据' },
 }
@@ -52,6 +52,13 @@ const intervalFill = computed(() => `${((draftInterval.value - 10) / (300 - 10))
 
 const INTERVAL_PRESETS = [20, 30, 40, 60, 90]
 const DURATION_PRESETS = [1, 3, 5, 10, 15]
+const PRE_NOTICE_PRESETS = [
+  { label: '关闭', value: 0 },
+  { label: '5 秒', value: 5 },
+  { label: '10 秒', value: 10 },
+  { label: '15 秒', value: 15 },
+  { label: '30 秒', value: 30 },
+]
 const SCHEDULE_PRESETS = [
   { label: '08:00–18:00', start: '08:00', end: '18:00' },
   { label: '09:00–18:00', start: '09:00', end: '18:00' },
@@ -125,10 +132,15 @@ function applySchedule(start: string, end: string): void {
 }
 
 function onToggle(
-  field: 'soundEnabled' | 'forceLock' | 'systemLock' | 'autoStartReminders',
+  field: 'soundEnabled' | 'forceLock' | 'systemLock' | 'autoStartReminders' | 'smartDnd',
   value: boolean,
 ): void {
   void store.patchConfig({ [field]: value } as Partial<AppConfig>)
+}
+
+function setPreNotice(value: number): void {
+  if (value === config.value.preNoticeSeconds) return
+  void store.patchConfig({ preNoticeSeconds: value })
 }
 
 function setMode(value: NotificationType): void {
@@ -353,6 +365,21 @@ async function resetToday(): Promise<void> {
                 description="提醒时播放提示音"
                 @update:model-value="onToggle('soundEnabled', $event)"
               />
+
+              <p class="field-label">提醒前预告</p>
+              <div class="preset-row">
+                <button
+                  v-for="preset in PRE_NOTICE_PRESETS"
+                  :key="preset.value"
+                  type="button"
+                  class="preset"
+                  :class="{ 'preset--active': config.preNoticeSeconds === preset.value }"
+                  @click="setPreNotice(preset.value)"
+                >
+                  {{ preset.label }}
+                </button>
+              </div>
+              <p class="hint">提前弹出预告，方便先保存手上工作；关闭后不再预告。</p>
             </template>
 
             <!-- 免打扰 -->
@@ -382,6 +409,13 @@ async function resetToday(): Promise<void> {
                 label="系统锁屏"
                 description="休息结束后锁定电脑"
                 @update:model-value="onToggle('systemLock', $event)"
+              />
+
+              <ToggleSwitch
+                :model-value="config.smartDnd"
+                label="智能免打扰"
+                description="检测到全屏播放或会议中，自动顺延 5 分钟提醒（最多 30 分钟）"
+                @update:model-value="onToggle('smartDnd', $event)"
               />
 
               <div class="stat-grid">
@@ -827,6 +861,13 @@ async function resetToday(): Promise<void> {
   font-size: 11px;
   line-height: 1.6;
   color: #8d94bd;
+}
+
+.field-label {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #c7cdf0;
 }
 
 .hint--warn {

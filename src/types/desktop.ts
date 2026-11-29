@@ -45,6 +45,10 @@ export interface AppConfig {
   notificationType: NotificationType
   /** 开机或休眠唤醒后自动开启提醒 */
   autoStartReminders: boolean
+  /** 提醒前多少秒先发一条预告，0 表示关闭 */
+  preNoticeSeconds: number
+  /** 检测到全屏播放或会议时自动顺延提醒 */
+  smartDnd: boolean
   doNotDisturb: DoNotDisturb
   [key: string]: unknown
 }
@@ -77,6 +81,16 @@ export interface SchedulerStatus {
 export interface ReminderEvent {
   mode: NotificationType
   soundEnabled: boolean
+}
+
+/** 提醒前的预告事件 */
+export interface PreNoticeEvent {
+  seconds: number
+}
+
+/** 因全屏/会议而顺延提醒的事件 */
+export interface ReminderPostponedEvent {
+  minutes: number
 }
 
 /** 与 Rust 侧 RuntimeStatus 一一对应 */

@@ -43,7 +43,9 @@ import {
 import type {
   AppConfig,
   DailyRecord,
+  PreNoticeEvent,
   ReminderEvent,
+  ReminderPostponedEvent,
   SchedulerStatus,
   StatsSummary,
 } from '@/types/desktop'
@@ -64,6 +66,8 @@ function defaultConfig(): AppConfig {
     soundEnabled: true,
     notificationType: 'lock',
     autoStartReminders: true,
+    preNoticeSeconds: 10,
+    smartDnd: true,
     doNotDisturb: {
       enabled: true,
       lunchBreak: { start: '12:00', end: '14:00' },
@@ -218,6 +222,16 @@ export const useAppStore = defineStore('app', () => {
     unlisteners.push(
       await listen<ReminderEvent>('reminder-due', (event) => {
         void handleReminder(event.payload)
+      }),
+    )
+    unlisteners.push(
+      await listen<PreNoticeEvent>('reminder-pre', (event) => {
+        show(`${event.payload.seconds} 秒后开始休息，先保存一下手上的工作吧`, 'info', 4000)
+      }),
+    )
+    unlisteners.push(
+      await listen<ReminderPostponedEvent>('reminder-postponed', (event) => {
+        show(`检测到你正在全屏或会议中，提醒已顺延 ${event.payload.minutes} 分钟`, 'warn', 4000)
       }),
     )
   }

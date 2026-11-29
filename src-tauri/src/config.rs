@@ -24,6 +24,8 @@ pub const MAX_INTERVAL_MINUTES: u32 = 300;
 pub const DEFAULT_LOCK_MINUTES: u32 = 5;
 pub const MIN_LOCK_MINUTES: u32 = 1;
 pub const MAX_LOCK_MINUTES: u32 = 30;
+pub const DEFAULT_PRE_NOTICE_SECONDS: u32 = 10;
+pub const MAX_PRE_NOTICE_SECONDS: u32 = 60;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
@@ -161,6 +163,10 @@ pub struct AppConfig {
     pub notification_type: NotificationType,
     /// 开机或休眠唤醒后自动开启提醒
     pub auto_start_reminders: bool,
+    /// 提醒前多少秒先发一条预告，0 表示关闭
+    pub pre_notice_seconds: u32,
+    /// 检测到全屏播放或会议时自动顺延提醒
+    pub smart_dnd: bool,
     pub do_not_disturb: DoNotDisturb,
     /// 保留旧版本或未来版本新增的未知字段，避免保存时丢失。
     #[serde(flatten)]
@@ -179,6 +185,8 @@ impl Default for AppConfig {
             sound_enabled: true,
             notification_type: NotificationType::Lock,
             auto_start_reminders: true,
+            pre_notice_seconds: DEFAULT_PRE_NOTICE_SECONDS,
+            smart_dnd: true,
             do_not_disturb: DoNotDisturb::default(),
             extra: Map::new(),
         }
@@ -191,6 +199,7 @@ impl AppConfig {
         self.end_time = normalize_hhmm(&self.end_time, "18:00");
         self.interval_minutes = normalize_interval(self.interval_minutes);
         self.lock_minutes = self.lock_minutes.clamp(MIN_LOCK_MINUTES, MAX_LOCK_MINUTES);
+        self.pre_notice_seconds = self.pre_notice_seconds.min(MAX_PRE_NOTICE_SECONDS);
         self.do_not_disturb.normalize();
         self
     }

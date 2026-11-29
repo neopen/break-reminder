@@ -14,52 +14,23 @@
  * limitations under the License.
  */
 
-use tauri::menu::{ContextMenu, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use std::sync::atomic::Ordering;
+
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
 use crate::scheduler;
 use crate::state::AppState;
 
-/// 创建托盘图标。左键打开主窗口，右键弹出菜单；锁屏期间禁用菜单。
+/// 创建托盘图标。左键打开主窗口，右键弹出菜单。
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let show_item = MenuItem::with_id(app, "show", "显示主窗口", true, None::<&str>)?;
-    let start_item = MenuItem::with_id(app, "start", "开始提醒", true, None::<&str>)?;
-    let stop_item = MenuItem::with_id(app, "stop", "停止提醒", true, None::<&str>)?;
-    let skip_item = MenuItem::with_id(app, "skip", "跳过本次", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "quit", "退出应用", true, None::<&str>)?;
-
-    let snooze_menu = Submenu::with_id(app, "snooze", "稍后提醒", true)?;
-    for minutes in [5, 10, 15, 30] {
-        let item = MenuItem::with_id(
-            app,
-            format!("snooze-{minutes}"),
-            format!("{minutes} 分钟后提醒"),
-            true,
-            None::<&str>,
-        )?;
-        snooze_menu.append(&item)?;
-    }
-
-    let separator_one = PredefinedMenuItem::separator(app)?;
-    let separator_two = PredefinedMenuItem::separator(app)?;
-
-    let menu = Menu::with_items(
-        app,
-        &[
-            &show_item,
-            &separator_one,
-            &start_item,
-            &stop_item,
-            &snooze_menu,
-            &skip_item,
-            &separator_two,
-            &quit_item,
-        ],
-    )?;
+    let menu = build_menu(app)?;
 
     let mut builder = TrayIconBuilder::with_id("main-tray")
         .tooltip("Breakly - 拒绝久坐")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
         .on_tray_icon_event(move |tray, event| {
             let TrayIconEvent::Click {
                 button,
@@ -74,19 +45,9 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 return;
             }
 
-            let app = tray.app_handle();
-            match button {
-                // 左键：打开主窗口
-                MouseButton::Left => show_main_window(app),
-                // 右键：弹出菜单；锁屏期间完全禁用，防止绕过强制休息
-                MouseButton::Right if app.get_webview_window("lock").is_none() => {
-                    if let Some(webview) = app.get_webview_window("main") {
-                        let window = webview.as_ref().window();
-                        let _ = menu.popup(window);
-                    }
-                }
-                MouseButton::Right => {}
-                _ => {}
+            // 左键：打开主窗口；右键交给系统弹出菜单。
+            if matches!(button, MouseButton::Left) {
+                show_main_window(tray.app_handle());
             }
         });
 
@@ -98,7 +59,77 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// 处理托盘菜单项事件。菜单通过左键手动弹出，因此使用应用级菜单事件。
+/// 调度状态变化后刷新托盘菜单，让「下次提醒」时间保持最新。
+pub fn refresh_menu(app: &AppHandle) {
+    let Some(tray) = app.tray_by_id("main-tray") else {
+        return;
+    };
+    match build_menu(app) {
+        Ok(menu) => {
+            let _ = tray.set_menu(Some(menu));
+        }
+        Err(error) => eprintln!("[tray] 刷新托盘菜单失败: {error}"),
+    }
+}
+
+fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let (running, next_at) = {
+        let state = app.state::<AppState>();
+        (
+            state.scheduler.running.load(Ordering::SeqCst),
+            state.scheduler.next_at.lock().ok().and_then(|slot| *slot),
+        )
+    };
+
+    let next_label = next_at
+        .map(|value| format!("下次提醒 {}", value.format("%H:%M")))
+        .unwrap_or_else(|| "下次提醒 --:--".to_string());
+
+    let next_item = MenuItem::with_id(app, "next-info", next_label, false, None::<&str>)?;
+    let show_item = MenuItem::with_id(app, "show", "显示主窗口", true, None::<&str>)?;
+    let start_item = MenuItem::with_id(app, "start", "开始提醒", !running, None::<&str>)?;
+    let stop_item = MenuItem::with_id(app, "stop", "停止提醒", running, None::<&str>)?;
+    let pause_item = MenuItem::with_id(app, "pause-30", "暂停 30 分钟", running, None::<&str>)?;
+    let skip_item = MenuItem::with_id(app, "skip", "跳过本次", running, None::<&str>)?;
+    let rest_item = MenuItem::with_id(app, "rest-now", "立即休息", true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", "退出应用", true, None::<&str>)?;
+
+    let snooze_menu = Submenu::with_id(app, "snooze", "稍后提醒", running)?;
+    for minutes in [5, 10, 15, 30] {
+        let item = MenuItem::with_id(
+            app,
+            format!("snooze-{minutes}"),
+            format!("{minutes} 分钟后提醒"),
+            true,
+            None::<&str>,
+        )?;
+        snooze_menu.append(&item)?;
+    }
+
+    let separator_one = PredefinedMenuItem::separator(app)?;
+    let separator_two = PredefinedMenuItem::separator(app)?;
+    let separator_three = PredefinedMenuItem::separator(app)?;
+
+    Menu::with_items(
+        app,
+        &[
+            &next_item,
+            &separator_one,
+            &show_item,
+            &separator_two,
+            &start_item,
+            &stop_item,
+            &pause_item,
+            &snooze_menu,
+            &skip_item,
+            &rest_item,
+            &separator_three,
+            &quit_item,
+        ],
+    )
+}
+
+/// 处理托盘菜单项事件。菜单通过右键弹出，因此使用应用级菜单事件。
 pub fn handle_menu_event(app: &AppHandle, id: &str) {
     // 锁屏提醒期间禁用托盘菜单的全部操作，避免用户强制关闭。
     if app.get_webview_window("lock").is_some() {
@@ -113,9 +144,19 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
             }
         }
         "stop" => scheduler::stop(app),
+        "pause-30" => {
+            if let Err(error) = scheduler::snooze(app, 30) {
+                eprintln!("[tray] 暂停提醒失败: {error}");
+            }
+        }
         "skip" => {
             if let Err(error) = scheduler::skip(app) {
                 eprintln!("[tray] 跳过提醒失败: {error}");
+            }
+        }
+        "rest-now" => {
+            if let Err(error) = scheduler::rest_now(app) {
+                eprintln!("[tray] 立即休息失败: {error}");
             }
         }
         id if id.starts_with("snooze-") => {
@@ -127,7 +168,7 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         "quit" => {
             app.state::<AppState>()
                 .quitting
-                .store(true, std::sync::atomic::Ordering::SeqCst);
+                .store(true, Ordering::SeqCst);
             app.exit(0);
         }
         _ => {}
