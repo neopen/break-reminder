@@ -20,8 +20,9 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import mocapJson from '../../../assets/mocap/routine.json'
 
 // 动作数据：CMU Graphics Lab Motion Capture Database
-// 42_01 拉伸 / 02_06 弯腰 / 141_16 挥手 / 36_02 转身 / 14_20 扩胸 / 144_11 侧弓步
-// 六段统一归一化并交叉淡化拼接
+// 早操流程：42_01 伸展 / 141_16 挥手 / 14_20 扩胸 / 02_06 弯腰 /
+// 144_11 侧弓步 / 14_06 开合跳、深蹲、原地跑 / 36_02 转身
+// 九段统一归一化并交叉淡化拼接
 
 type MocapData = { fps: number; joints: string[]; frames: number[][] }
 type Pose = { d: string; hx: number; hy: number }
@@ -128,12 +129,12 @@ onBeforeUnmount(() => {
     <div class="lock-mocap">
       <svg
         class="lock-mocap__svg"
-        viewBox="8 180 384 500"
+        viewBox="5 260 390 420"
         preserveAspectRatio="xMidYMid meet"
         aria-hidden="true"
       >
         <path class="mocap-bones" :d="left.d" />
-        <circle class="mocap-head" :cx="left.hx" :cy="left.hy" r="16" />
+        <circle class="mocap-head" :cx="left.hx" :cy="left.hy" r="13" />
       </svg>
     </div>
   </div>
@@ -141,12 +142,12 @@ onBeforeUnmount(() => {
     <div class="lock-mocap">
       <svg
         class="lock-mocap__svg"
-        viewBox="8 180 384 500"
+        viewBox="5 260 390 420"
         preserveAspectRatio="xMidYMid meet"
         aria-hidden="true"
       >
         <path class="mocap-bones" :d="right.d" />
-        <circle class="mocap-head" :cx="right.hx" :cy="right.hy" r="16" />
+        <circle class="mocap-head" :cx="right.hx" :cy="right.hy" r="13" />
       </svg>
     </div>
   </div>

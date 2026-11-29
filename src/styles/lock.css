@@ -66,7 +66,7 @@ body {
   bottom: 12vh;
   width: min(36vw, 460px);
   height: min(68vh, 680px);
-  opacity: 0.24;
+  opacity: 0.27;
   color: #fff;
   filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.08));
 }
@@ -92,7 +92,7 @@ body {
 .lock-mocap__svg path {
   fill: none;
   stroke: currentColor;
-  stroke-width: 9;
+  stroke-width: 5.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
