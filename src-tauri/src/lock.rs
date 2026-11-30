@@ -132,7 +132,7 @@ fn create_windows(app: &AppHandle) -> Result<(), String> {
     let primary_index = monitors
         .iter()
         .position(|monitor| {
-            primary_key.map_or(false, |key| key == (*monitor.position(), *monitor.size()))
+            primary_key.is_some_and(|key| key == (*monitor.position(), *monitor.size()))
         })
         .unwrap_or(0);
 
