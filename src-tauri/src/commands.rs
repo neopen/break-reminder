@@ -108,7 +108,10 @@ pub fn get_diagnostics(app: AppHandle) -> Diagnostics {
     };
     let next = status.next_at.clone().unwrap_or_else(|| "--".to_string());
     let paused = if status.paused {
-        format!("是（{} 恢复）", status.paused_until.clone().unwrap_or_default())
+        format!(
+            "是（{} 恢复）",
+            status.paused_until.clone().unwrap_or_default()
+        )
     } else {
         "否".to_string()
     };
@@ -139,7 +142,11 @@ pub fn get_diagnostics(app: AppHandle) -> Diagnostics {
         on_off(config.sound_enabled),
         config.pre_notice_seconds,
         on_off(config.smart_dnd),
-        if status.running { "运行中" } else { "未运行" },
+        if status.running {
+            "运行中"
+        } else {
+            "未运行"
+        },
         next,
         paused,
         stats.today_count,

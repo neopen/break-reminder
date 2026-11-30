@@ -136,7 +136,10 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         .map_err(|_| "调度状态已损坏".to_string())? = Some(next);
 
     let generation = state.scheduler.generation.fetch_add(1, Ordering::SeqCst) + 1;
-    crate::logger::log("info", &format!("提醒已启动，下次 {}", next.format("%H:%M")));
+    crate::logger::log(
+        "info",
+        &format!("提醒已启动，下次 {}", next.format("%H:%M")),
+    );
     emit_status(app);
     spawn_loop(app.clone(), generation);
     Ok(())
@@ -962,8 +965,8 @@ fn is_system_locked() -> bool {
 #[cfg(target_os = "windows")]
 fn is_busy_mode() -> bool {
     use windows_sys::Win32::UI::Shell::{
-        QUERY_USER_NOTIFICATION_STATE, QUNS_BUSY, QUNS_PRESENTATION_MODE,
-        QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
+        SHQueryUserNotificationState, QUERY_USER_NOTIFICATION_STATE, QUNS_BUSY,
+        QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
     };
 
     let mut state: QUERY_USER_NOTIFICATION_STATE = 0;
