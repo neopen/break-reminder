@@ -3,6 +3,8 @@ node_modules/
 
 # 前端构建产物
 dist/
+# CI 测试包下载目录
+dist-test/
 
 # Rust 构建产物
 target/
