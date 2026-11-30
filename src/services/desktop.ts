@@ -19,6 +19,7 @@ import { invoke } from '@tauri-apps/api/core'
 import type {
   AppConfig,
   DailyRecord,
+  Diagnostics,
   LockConfig,
   RuntimeStatus,
   SchedulerStatus,
@@ -57,6 +58,11 @@ export function resetTodayStats(): Promise<StatsSummary> {
 
 export function getSchedulerStatus(): Promise<SchedulerStatus> {
   return invoke<SchedulerStatus>('get_scheduler_status')
+}
+
+/** 版本、系统、配置摘要与日志尾部，用于一键复制诊断信息 */
+export function getDiagnostics(): Promise<Diagnostics> {
+  return invoke<Diagnostics>('get_diagnostics')
 }
 
 export function startReminders(): Promise<void> {

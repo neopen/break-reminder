@@ -100,8 +100,18 @@ export interface ReminderPostponedEvent {
   minutes: number
 }
 
-/** 与 Rust 侧 RuntimeStatus 一一对应 */
-export interface RuntimeStatus {
+/** 与 Rust 侧 Diagnostics 一一对应 */
+export interface Diagnostics {
+  version: string
+  platform: string
+  generatedAt: string
+  /** 版本、系统、配置与调度状态的文本摘要 */
+  summary: string
+  /** 最近约 200 行日志 */
+  logTail: string
+}
+
+/** 与 Rust 侧 RuntimeStatus 一一对应 */ export interface RuntimeStatus {
   blocking: boolean
   hookInstalled: boolean
   platformSupported: boolean

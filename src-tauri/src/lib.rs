@@ -18,6 +18,7 @@ mod commands;
 mod config;
 mod keyboard;
 mod lock;
+mod logger;
 mod scheduler;
 mod state;
 mod stats;
@@ -65,6 +66,7 @@ pub fn run() {
             commands::get_stats,
             commands::get_daily_records,
             commands::reset_today_stats,
+            commands::get_diagnostics,
             commands::get_scheduler_status,
             commands::start_reminders,
             commands::stop_reminders,
@@ -83,6 +85,7 @@ pub fn run() {
             // 开机自启由插件附加 --autostart 参数，用于区分静默启动与手动启动。
             let launched_at_login = std::env::args().any(|arg| arg == "--autostart");
             let handle = app.handle();
+            logger::init(handle);
             let paths = store::init(handle).map_err(std::io::Error::other)?;
 
             // 首次运行默认开启开机启动；写入标记后，后续启动尊重用户的手动开关。

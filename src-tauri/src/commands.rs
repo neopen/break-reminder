@@ -79,6 +79,106 @@ pub fn get_scheduler_status(app: AppHandle) -> SchedulerStatus {
     scheduler::status(&app)
 }
 
+/// 诊断信息：版本、系统、配置摘要与日志尾部，供用户一键复制反馈。
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Diagnostics {
+    pub version: String,
+    pub platform: String,
+    pub generated_at: String,
+    pub summary: String,
+    pub log_tail: String,
+}
+
+#[tauri::command]
+pub fn get_diagnostics(app: AppHandle) -> Diagnostics {
+    let info = app.package_info();
+    let state = app.state::<AppState>();
+    let config = state
+        .config
+        .lock()
+        .map(|config| config.clone())
+        .unwrap_or_default();
+    let status = scheduler::status(&app);
+    let stats = scheduler::refresh_stats(&app);
+
+    let mode = match config.notification_type {
+        crate::config::NotificationType::Desktop => "桌面通知",
+        crate::config::NotificationType::Lock => "锁屏",
+    };
+    let next = status.next_at.clone().unwrap_or_else(|| "--".to_string());
+    let paused = if status.paused {
+        format!(
+            "是（{} 恢复）",
+            status.paused_until.clone().unwrap_or_default()
+        )
+    } else {
+        "否".to_string()
+    };
+
+    let summary = format!(
+        "Breakly v{}（{} {}）\n\
+         生成时间：{}\n\
+         工作时段：{}–{}（{}）\n\
+         提醒间隔：{} 分钟｜休息时长：{} 分钟｜递增休息：{}\n\
+         提醒方式：{}｜强制锁屏：{}｜系统锁屏：{}\n\
+         声音提示：{}｜提醒前预告：{} 秒｜智能免打扰：{}\n\
+         调度状态：{}｜下次提醒：{}｜今天不再提醒：{}\n\
+         今日活动：{}/{}｜连续打卡：{} 天｜本周完成：{}%",
+        info.version,
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        chrono::Local::now().format("%Y-%m-%d %H:%M:%S"),
+        config.start_time,
+        config.end_time,
+        weekday_label(&config.active_days),
+        config.interval_minutes,
+        config.lock_minutes,
+        on_off(config.progressive_break),
+        mode,
+        on_off(config.force_lock),
+        on_off(config.system_lock),
+        on_off(config.sound_enabled),
+        config.pre_notice_seconds,
+        on_off(config.smart_dnd),
+        if status.running { "运行中" } else { "未运行" },
+        next,
+        paused,
+        stats.today_count,
+        stats.daily_target,
+        stats.continuous_days,
+        stats.weekly_rate,
+    );
+
+    Diagnostics {
+        version: info.version.to_string(),
+        platform: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
+        generated_at: chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
+        summary,
+        log_tail: crate::logger::tail(200),
+    }
+}
+
+fn on_off(value: bool) -> &'static str {
+    if value {
+        "开"
+    } else {
+        "关"
+    }
+}
+
+fn weekday_label(days: &[u8]) -> String {
+    const NAMES: [&str; 7] = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+
+    if days.len() >= 7 {
+        return "每天".to_string();
+    }
+    days.iter()
+        .filter_map(|day| NAMES.get(*day as usize).copied())
+        .collect::<Vec<_>>()
+        .join("、")
+}
+
 #[tauri::command]
 pub fn start_reminders(app: AppHandle) -> Result<(), String> {
     scheduler::start(&app)

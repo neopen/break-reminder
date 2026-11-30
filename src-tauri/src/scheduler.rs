@@ -135,6 +135,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         .map_err(|_| "调度状态已损坏".to_string())? = Some(next);
 
     let generation = state.scheduler.generation.fetch_add(1, Ordering::SeqCst) + 1;
+    crate::logger::log("info", &format!("提醒已启动，下次 {}", next.format("%H:%M")));
     emit_status(app);
     spawn_loop(app.clone(), generation);
     Ok(())
@@ -154,6 +155,7 @@ pub fn stop(app: &AppHandle) {
     }
 
     lock::close(app);
+    crate::logger::log("info", "提醒已停止");
     emit_status(app);
 }
 
@@ -174,6 +176,7 @@ pub fn pause_today(app: &AppHandle) -> Result<(), String> {
         .replace(tomorrow);
 
     stop(app);
+    crate::logger::log("info", "今天不再提醒，将在次日零点恢复");
     Ok(())
 }
 
@@ -800,12 +803,14 @@ async fn run_loop(app: AppHandle, generation: u64) {
                             .skip_streak
                             .store(0, Ordering::SeqCst);
                         record_activity(&app);
+                        crate::logger::log("info", "完成一次休息");
                         if config.system_lock {
                             lock_system();
                         }
                         schedule_next(&app, &config, Local::now());
                     }
                     LockOutcome::Snoozed(minutes) => {
+                        crate::logger::log("info", &format!("稍后 {minutes} 分钟提醒"));
                         set_next(
                             &app,
                             Local::now() + Duration::minutes(minutes.clamp(1, 120) as i64),
@@ -816,6 +821,7 @@ async fn run_loop(app: AppHandle, generation: u64) {
                             .scheduler
                             .skip_streak
                             .fetch_add(1, Ordering::SeqCst);
+                        crate::logger::log("info", "跳过本次休息");
                         schedule_next(&app, &config, Local::now());
                     }
                 }

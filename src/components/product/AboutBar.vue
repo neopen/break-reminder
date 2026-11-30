@@ -23,6 +23,7 @@ import { check, type Update } from '@tauri-apps/plugin-updater'
 
 import PrivacyDialog from '@/components/product/PrivacyDialog.vue'
 import TermsDialog from '@/components/product/TermsDialog.vue'
+import DiagnosticsDialog from '@/components/product/DiagnosticsDialog.vue'
 import FeedbackDialog from '@/components/ui/FeedbackDialog.vue'
 import { useToast } from '@/composables/useToast'
 import { describeError } from '@/utils/error'
@@ -37,6 +38,7 @@ const available = ref<{ version: string } | null>(null)
 const feedbackOpen = ref(false)
 const privacyOpen = ref(false)
 const termsOpen = ref(false)
+const diagnosticsOpen = ref(false)
 
 let pendingUpdate: Update | null = null
 
@@ -117,6 +119,10 @@ async function installUpdate(): Promise<void> {
       <button type="button" class="about-bar__link" @click="privacyOpen = true">隐私政策</button>
       <span class="about-bar__sep" aria-hidden="true">·</span>
       <button type="button" class="about-bar__link" @click="termsOpen = true">服务条款</button>
+      <span class="about-bar__sep" aria-hidden="true">·</span>
+      <button type="button" class="about-bar__link" @click="diagnosticsOpen = true">
+        诊断信息
+      </button>
     </div>
 
     <div class="about-bar__right">
@@ -138,6 +144,7 @@ async function installUpdate(): Promise<void> {
   <FeedbackDialog v-model:open="feedbackOpen" />
   <PrivacyDialog v-model:open="privacyOpen" />
   <TermsDialog v-model:open="termsOpen" />
+  <DiagnosticsDialog v-model:open="diagnosticsOpen" />
 </template>
 
 <style scoped>
