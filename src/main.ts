@@ -20,6 +20,7 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import './styles/tokens.css'
 import './styles/base.css'
+import './styles/theme-light.css'
 
 const app = createApp(App)
 app.use(createPinia())

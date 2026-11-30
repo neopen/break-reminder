@@ -26,6 +26,7 @@ pub const MIN_LOCK_MINUTES: u32 = 1;
 pub const MAX_LOCK_MINUTES: u32 = 30;
 pub const DEFAULT_PRE_NOTICE_SECONDS: u32 = 10;
 pub const MAX_PRE_NOTICE_SECONDS: u32 = 60;
+pub const MAX_SOUND_FADE_MS: u32 = 5000;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
@@ -33,6 +34,16 @@ pub enum NotificationType {
     Desktop,
     #[default]
     Lock,
+}
+
+/// 界面主题；浅色与跟随系统在锁屏页仍保持深色。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum ThemeMode {
+    #[default]
+    Dark,
+    Light,
+    System,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -171,6 +182,12 @@ pub struct AppConfig {
     pub active_days: Vec<u8>,
     /// 递增休息：连续跳过提醒时逐步延长下一次休息时长
     pub progressive_break: bool,
+    /// 界面主题
+    pub theme: ThemeMode,
+    /// 提示音音量 0–100
+    pub sound_volume: u8,
+    /// 提示音渐入时长（毫秒），0 表示不渐入
+    pub sound_fade_ms: u32,
     pub do_not_disturb: DoNotDisturb,
     /// 保留旧版本或未来版本新增的未知字段，避免保存时丢失。
     #[serde(flatten)]
@@ -193,6 +210,9 @@ impl Default for AppConfig {
             smart_dnd: true,
             active_days: (0..7).collect(),
             progressive_break: false,
+            theme: ThemeMode::Dark,
+            sound_volume: 70,
+            sound_fade_ms: 2000,
             do_not_disturb: DoNotDisturb::default(),
             extra: Map::new(),
         }
@@ -206,6 +226,8 @@ impl AppConfig {
         self.interval_minutes = normalize_interval(self.interval_minutes);
         self.lock_minutes = self.lock_minutes.clamp(MIN_LOCK_MINUTES, MAX_LOCK_MINUTES);
         self.pre_notice_seconds = self.pre_notice_seconds.min(MAX_PRE_NOTICE_SECONDS);
+        self.sound_volume = self.sound_volume.min(100);
+        self.sound_fade_ms = self.sound_fade_ms.min(MAX_SOUND_FADE_MS);
         self.do_not_disturb.normalize();
 
         // 星期过滤去重排序；全部取消时回退为每天提醒，避免永远不触发。

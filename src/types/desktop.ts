@@ -16,6 +16,9 @@
 
 export type NotificationType = 'desktop' | 'lock'
 
+/** 界面主题；锁屏页始终使用深色 */
+export type ThemeMode = 'dark' | 'light' | 'system'
+
 export interface TimeRange {
   start: string
   end: string
@@ -53,6 +56,12 @@ export interface AppConfig {
   activeDays: number[]
   /** 递增休息：连续跳过提醒时逐步延长下一次休息时长 */
   progressiveBreak: boolean
+  /** 界面主题 */
+  theme: ThemeMode
+  /** 提示音音量 0–100 */
+  soundVolume: number
+  /** 提示音渐入时长（毫秒） */
+  soundFadeMs: number
   doNotDisturb: DoNotDisturb
   [key: string]: unknown
 }

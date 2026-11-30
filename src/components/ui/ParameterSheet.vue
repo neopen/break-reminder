@@ -23,7 +23,7 @@ import DndEditor from '@/components/product/DndEditor.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useAppStore } from '@/stores/app'
-import type { AppConfig, DoNotDisturb, NotificationType } from '@/types/desktop'
+import type { AppConfig, DoNotDisturb, NotificationType, ThemeMode } from '@/types/desktop'
 import type { ParameterKind } from '@/types/ui'
 
 const props = defineProps<{ kind: ParameterKind | null }>()
@@ -47,6 +47,14 @@ const meta = computed(() => META[props.kind ?? 'interval'])
 
 const panelRef = ref<HTMLElement | null>(null)
 const draftInterval = ref(config.value.intervalMinutes)
+const draftVolume = ref(config.value.soundVolume)
+const draftFade = ref(config.value.soundFadeMs)
+
+const THEMES: { value: ThemeMode; label: string }[] = [
+  { value: 'dark', label: '深色' },
+  { value: 'light', label: '浅色' },
+  { value: 'system', label: '跟随系统' },
+]
 
 const intervalFill = computed(() => `${((draftInterval.value - 10) / (300 - 10)) * 100}%`)
 
@@ -80,6 +88,24 @@ watch(
   (value) => {
     draftInterval.value = value
   },
+)
+
+watch(
+  () => config.value.soundVolume,
+  (value) => {
+    draftVolume.value = value
+  },
+)
+
+watch(
+  () => config.value.soundFadeMs,
+  (value) => {
+    draftFade.value = value
+  },
+)
+
+const fadeLabel = computed(() =>
+  draftFade.value === 0 ? '不渐入' : `${(draftFade.value / 1000).toFixed(1)} 秒`,
 )
 
 watch(
@@ -167,6 +193,35 @@ function onToggle(
 function setPreNotice(value: number): void {
   if (value === config.value.preNoticeSeconds) return
   void store.patchConfig({ preNoticeSeconds: value })
+}
+
+function onVolumeInput(event: Event): void {
+  draftVolume.value = Number((event.target as HTMLInputElement).value)
+}
+
+function commitVolume(): void {
+  const value = Math.min(100, Math.max(0, Math.round(draftVolume.value / 5) * 5))
+  draftVolume.value = value
+  if (value !== config.value.soundVolume) {
+    void store.patchConfig({ soundVolume: value })
+  }
+}
+
+function onFadeInput(event: Event): void {
+  draftFade.value = Number((event.target as HTMLInputElement).value)
+}
+
+function commitFade(): void {
+  const value = Math.min(5000, Math.max(0, Math.round(draftFade.value / 500) * 500))
+  draftFade.value = value
+  if (value !== config.value.soundFadeMs) {
+    void store.patchConfig({ soundFadeMs: value })
+  }
+}
+
+function setTheme(value: ThemeMode): void {
+  if (value === config.value.theme) return
+  void store.patchConfig({ theme: value })
 }
 
 function setMode(value: NotificationType): void {
@@ -429,6 +484,43 @@ async function resetToday(): Promise<void> {
                 </button>
               </div>
               <p class="hint">提前弹出预告，方便先保存手上工作；关闭后不再预告。</p>
+
+              <p class="field-label">提示音音量</p>
+              <div class="slider-row">
+                <input
+                  class="slider"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  :value="draftVolume"
+                  :style="{ '--fill': `${draftVolume}%` }"
+                  aria-label="提示音音量"
+                  @input="onVolumeInput"
+                  @change="commitVolume"
+                />
+                <span class="slider-value">{{ draftVolume }}%</span>
+              </div>
+
+              <p class="field-label">渐入时长</p>
+              <div class="slider-row">
+                <input
+                  class="slider"
+                  type="range"
+                  min="0"
+                  max="5000"
+                  step="500"
+                  :value="draftFade"
+                  :style="{ '--fill': `${draftFade / 50}%` }"
+                  aria-label="提示音渐入时长"
+                  @input="onFadeInput"
+                  @change="commitFade"
+                />
+                <span class="slider-value">{{ fadeLabel }}</span>
+              </div>
+              <p class="hint">音量会立即应用到下一次提醒；渐入可避免安静环境下突然变响。</p>
+
+              <AppButton variant="ghost" block @click="store.previewSound()">试听提示音</AppButton>
             </template>
 
             <!-- 免打扰 -->
@@ -466,6 +558,21 @@ async function resetToday(): Promise<void> {
                 description="检测到全屏播放或会议中，自动顺延 5 分钟提醒（最多 30 分钟）"
                 @update:model-value="onToggle('smartDnd', $event)"
               />
+
+              <p class="field-label">外观主题</p>
+              <div class="preset-row">
+                <button
+                  v-for="theme in THEMES"
+                  :key="theme.value"
+                  type="button"
+                  class="preset"
+                  :class="{ 'preset--active': config.theme === theme.value }"
+                  @click="setTheme(theme.value)"
+                >
+                  {{ theme.label }}
+                </button>
+              </div>
+              <p class="hint">锁屏休息页始终使用深色，避免夜间刺眼。</p>
 
               <div class="stat-grid">
                 <div class="stat">
@@ -742,6 +849,22 @@ async function resetToday(): Promise<void> {
   color: #fff;
   background: rgba(124, 92, 255, 0.24);
   border-color: rgba(167, 139, 250, 0.65);
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+}
+
+.slider-value {
+  flex-shrink: 0;
+  min-width: 48px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hc-color-text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .stepper {

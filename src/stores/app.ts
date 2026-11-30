@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 
 import alertAudioUrl from '../../assets/audio/alert.wav'
@@ -71,6 +71,9 @@ function defaultConfig(): AppConfig {
     smartDnd: true,
     activeDays: [0, 1, 2, 3, 4, 5, 6],
     progressiveBreak: false,
+    theme: 'dark',
+    soundVolume: 70,
+    soundFadeMs: 2000,
     doNotDisturb: {
       enabled: true,
       lunchBreak: { start: '12:00', end: '14:00' },
@@ -146,6 +149,29 @@ export const useAppStore = defineStore('app', () => {
   const saving = ref(false)
   const saved = ref(false)
   const now = ref(Date.now())
+
+  // ---------- 主题 ----------
+  const systemDark = ref(false)
+
+  function applyTheme(): void {
+    const mode =
+      config.value.theme === 'system' ? (systemDark.value ? 'dark' : 'light') : config.value.theme
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.theme = mode
+    }
+  }
+
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    systemDark.value = media.matches
+    media.addEventListener('change', (event) => {
+      systemDark.value = event.matches
+      applyTheme()
+    })
+  }
+
+  watch(() => config.value.theme, applyTheme)
+  applyTheme()
 
   let initialized = false
   let savedTimer: number | undefined
@@ -493,14 +519,36 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
-  function playAlert(): void {
+  function playAlert(
+    volume = config.value.soundVolume / 100,
+    fadeMs = config.value.soundFadeMs,
+  ): void {
     try {
       const audio = new Audio(alertAudioUrl)
-      audio.volume = 0.7
+      const target = Math.min(1, Math.max(0, volume))
+      const duration = Math.max(0, fadeMs)
+      audio.volume = duration > 0 ? 0 : target
       void audio.play().catch(() => undefined)
+
+      // 渐入：按步进提升音量，避免在安静环境下突然变响。
+      if (duration > 0 && target > 0) {
+        const steps = 24
+        const stepMs = Math.max(25, duration / steps)
+        let step = 0
+        const timer = window.setInterval(() => {
+          step += 1
+          audio.volume = Math.min(target, (target * step) / steps)
+          if (step >= steps) window.clearInterval(timer)
+        }, stepMs)
+      }
     } catch (cause) {
       console.warn('[app] 播放提醒音效失败', cause)
     }
+  }
+
+  /** 设置页试听：按当前音量与渐入参数播放一次 */
+  function previewSound(): void {
+    playAlert()
   }
 
   async function handleReminder(event: ReminderEvent): Promise<void> {
@@ -545,5 +593,6 @@ export const useAppStore = defineStore('app', () => {
     resetToday,
     toggleAutostart,
     ensureNotificationPermission,
+    previewSound,
   }
 })

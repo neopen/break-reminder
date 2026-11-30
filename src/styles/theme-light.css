@@ -1,0 +1,487 @@
+/*
+ * Copyright 2026 neopen (余一叶知秋尽)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     `https://www.apache.org/licenses/LICENSE-2.0`
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/**
+ * 浅色主题覆盖层
+ *
+ * 应用默认使用深色玻璃风格；这里仅在 html[data-theme='light'] 时覆盖主界面、
+ * 设置面板与弹窗中的深色玻璃色值。锁屏页（lock.html）不引入本文件，保持深色。
+ */
+
+html:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+html:root[data-theme='light'] body {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(102, 126, 234, 0.12), transparent 42%),
+    radial-gradient(circle at 88% 8%, rgba(118, 75, 162, 0.1), transparent 38%), #eef0f8;
+}
+
+/* ---------- 主界面 ---------- */
+html:root[data-theme='light'] .app-shell {
+  color: #1f2430;
+  background: #eef0f8;
+
+  --hc-color-text: #1f2430;
+  --hc-color-text-muted: #4b5563;
+  --hc-color-text-faint: #6b7280;
+  --hc-color-surface: #ffffff;
+  --hc-color-surface-soft: rgba(31, 36, 48, 0.05);
+  --hc-color-border: rgba(31, 36, 48, 0.1);
+  --hc-color-brand-deep: #5b46c9;
+}
+
+html:root[data-theme='light'] .aurora {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(124, 92, 255, 0.16), transparent 46%),
+    radial-gradient(circle at 80% 100%, rgba(56, 189, 248, 0.14), transparent 42%),
+    linear-gradient(160deg, #f8f9ff 0%, #eef1fa 55%, #f3f5fc 100%);
+}
+
+html:root[data-theme='light'] .aurora::after {
+  background: radial-gradient(circle at 50% 50%, transparent 55%, rgba(148, 163, 184, 0.14) 100%);
+}
+
+html:root[data-theme='light'] .aurora__blob {
+  opacity: 0.4;
+}
+
+html:root[data-theme='light'] .metric {
+  color: #6b7280;
+  background: rgba(31, 36, 48, 0.04);
+  border-color: rgba(31, 36, 48, 0.08);
+}
+
+html:root[data-theme='light'] .metric:hover {
+  background: rgba(31, 36, 48, 0.07);
+  border-color: rgba(124, 92, 255, 0.4);
+}
+
+html:root[data-theme='light'] .metric strong {
+  color: #111827;
+}
+
+html:root[data-theme='light'] .metric small {
+  color: #6b7280;
+}
+
+html:root[data-theme='light'] .gear {
+  color: #6b7280;
+  background: rgba(31, 36, 48, 0.04);
+  border-color: rgba(31, 36, 48, 0.08);
+}
+
+html:root[data-theme='light'] .gear:hover {
+  color: #111827;
+  background: rgba(31, 36, 48, 0.08);
+}
+
+html:root[data-theme='light'] .topbar .status-pill--ok {
+  color: #047857;
+}
+
+html:root[data-theme='light'] .topbar .status-pill--off {
+  color: #4f46e5;
+}
+
+/* ---------- 主圆球与环绕参数 ---------- */
+html:root[data-theme='light'] .next-reminder {
+  color: #6b7280;
+}
+
+html:root[data-theme='light'] .next-reminder strong {
+  color: #111827;
+}
+
+html:root[data-theme='light'] .next-reminder--paused {
+  color: #b45309;
+}
+
+html:root[data-theme='light'] .next-reminder--paused strong {
+  color: #b45309;
+}
+
+html:root[data-theme='light'] .orb-stage__halo {
+  opacity: 0.4;
+}
+
+html:root[data-theme='light'] .orb-stage--running .orb-stage__halo {
+  opacity: 0.65;
+}
+
+html:root[data-theme='light'] .orb {
+  background:
+    radial-gradient(circle at 50% 28%, rgba(139, 124, 255, 0.26), transparent 62%),
+    radial-gradient(circle at 50% 105%, rgba(56, 189, 248, 0.18), transparent 58%),
+    rgba(255, 255, 255, 0.72);
+  border-color: rgba(31, 36, 48, 0.14);
+  box-shadow:
+    inset 0 0 60px rgba(124, 92, 255, 0.12),
+    0 30px 80px -32px rgba(76, 86, 140, 0.45);
+}
+
+html:root[data-theme='light'] .orb--running {
+  box-shadow:
+    inset 0 0 70px rgba(124, 92, 255, 0.22),
+    0 0 0 1px rgba(139, 124, 255, 0.16),
+    0 34px 90px -32px rgba(88, 52, 205, 0.55);
+}
+
+html:root[data-theme='light'] .orb__ring-track {
+  stroke: rgba(31, 36, 48, 0.1);
+}
+
+html:root[data-theme='light'] .orb__number {
+  background: linear-gradient(180deg, #1f2430 15%, #5b6478 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+html:root[data-theme='light'] .orb__unit {
+  color: #4b5563;
+}
+
+html:root[data-theme='light'] .orb__hint {
+  color: #6b7280;
+}
+
+html:root[data-theme='light'] .chip {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(31, 36, 48, 0.1);
+  box-shadow: 0 18px 36px -22px rgba(31, 36, 48, 0.35);
+}
+
+html:root[data-theme='light'] .chip:hover {
+  background: #ffffff;
+  border-color: rgba(124, 92, 255, 0.5);
+}
+
+html:root[data-theme='light'] .chip__label {
+  color: #6b7280;
+}
+
+html:root[data-theme='light'] .chip__value {
+  color: #111827;
+}
+
+html:root[data-theme='light'] .quick-actions button {
+  color: #4b5563;
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(31, 36, 48, 0.1);
+}
+
+html:root[data-theme='light'] .quick-actions button:hover {
+  color: #111827;
+  background: #ffffff;
+  border-color: rgba(124, 92, 255, 0.45);
+}
+
+/* ---------- 弹窗容器 ---------- */
+html:root[data-theme='light'] .glass,
+html:root[data-theme='light'] .sheet,
+html:root[data-theme='light'] .dialog,
+html:root[data-theme='light'] .feedback {
+  color: #1f2430;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.99), rgba(243, 245, 252, 0.99));
+  border-color: rgba(31, 36, 48, 0.14);
+  box-shadow: 0 40px 90px -30px rgba(31, 36, 48, 0.3);
+  color-scheme: light;
+
+  --hc-color-text: #1f2430;
+  --hc-color-text-muted: #4b5563;
+  --hc-color-text-faint: #6b7280;
+  --hc-color-surface: #ffffff;
+  --hc-color-surface-soft: #f7f8fc;
+  --hc-color-border: rgba(31, 36, 48, 0.1);
+  --hc-color-brand-deep: #5b46c9;
+}
+
+html:root[data-theme='light'] .glass-backdrop,
+html:root[data-theme='light'] .sheet-backdrop,
+html:root[data-theme='light'] .dialog-backdrop,
+html:root[data-theme='light'] .feedback-backdrop {
+  background: rgba(15, 23, 42, 0.38);
+}
+
+html:root[data-theme='light'] .glass__subtitle,
+html:root[data-theme='light'] .sheet__subtitle,
+html:root[data-theme='light'] .sheet__state,
+html:root[data-theme='light'] .hint,
+html:root[data-theme='light'] .display span,
+html:root[data-theme='light'] .time-field,
+html:root[data-theme='light'] .time-dash,
+html:root[data-theme='light'] .sound-card div span,
+html:root[data-theme='light'] .stat small,
+html:root[data-theme='light'] .stat span,
+html:root[data-theme='light'] .feedback__hint,
+html:root[data-theme='light'] .feedback__option-desc,
+html:root[data-theme='light'] .summary__item span,
+html:root[data-theme='light'] .weekdays span,
+html:root[data-theme='light'] .legend,
+html:root[data-theme='light'] .trend__goal,
+html:root[data-theme='light'] .metric span,
+html:root[data-theme='light'] .metric small,
+html:root[data-theme='light'] .bar__label,
+html:root[data-theme='light'] .gauge__center span,
+html:root[data-theme='light'] .terms__date,
+html:root[data-theme='light'] .policy__date,
+html:root[data-theme='light'] .diag__bar {
+  color: #6b7280;
+}
+
+html:root[data-theme='light'] .field-label,
+html:root[data-theme='light'] .dialog__button,
+html:root[data-theme='light'] .cal-head__nav {
+  color: #374151;
+}
+
+html:root[data-theme='light'] .sheet__title,
+html:root[data-theme='light'] .glass__title,
+html:root[data-theme='light'] .mode-card strong,
+html:root[data-theme='light'] .sound-card strong,
+html:root[data-theme='light'] .stat strong,
+html:root[data-theme='light'] .feedback__option-title,
+html:root[data-theme='light'] .feedback__title,
+html:root[data-theme='light'] .summary__item strong,
+html:root[data-theme='light'] .cal-head__title,
+html:root[data-theme='light'] .trend__head,
+html:root[data-theme='light'] .dialog__title,
+html:root[data-theme='light'] .bar--today .bar__label {
+  color: #111827;
+}
+
+/* 渐变数字需要换成深色渐变，否则在浅色底上不可见 */
+html:root[data-theme='light'] .display strong,
+html:root[data-theme='light'] .gauge__center strong {
+  background: linear-gradient(180deg, #1f2430 15%, #4b5563 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html:root[data-theme='light'] .sheet__close,
+html:root[data-theme='light'] .glass__close,
+html:root[data-theme='light'] .feedback__close {
+  color: #6b7280;
+  background: rgba(31, 36, 48, 0.05);
+  border-color: rgba(31, 36, 48, 0.08);
+}
+
+html:root[data-theme='light'] .sheet__close:hover,
+html:root[data-theme='light'] .glass__close:hover,
+html:root[data-theme='light'] .feedback__close:hover {
+  color: #111827;
+  background: rgba(31, 36, 48, 0.1);
+}
+
+html:root[data-theme='light'] .preset,
+html:root[data-theme='light'] .weekday,
+html:root[data-theme='light'] .mode-card,
+html:root[data-theme='light'] .sound-card,
+html:root[data-theme='light'] .feedback__option,
+html:root[data-theme='light'] .diag__text {
+  color: #4b5563;
+  background: rgba(31, 36, 48, 0.04);
+  border-color: rgba(31, 36, 48, 0.1);
+}
+
+html:root[data-theme='light'] .preset--active,
+html:root[data-theme='light'] .weekday--active {
+  color: #4c1d95;
+  background: rgba(124, 92, 255, 0.16);
+  border-color: rgba(124, 92, 255, 0.5);
+}
+
+html:root[data-theme='light'] .preset:hover,
+html:root[data-theme='light'] .weekday:hover,
+html:root[data-theme='light'] .feedback__option:hover,
+html:root[data-theme='light'] .feedback__option:focus-visible {
+  color: #111827;
+  background: rgba(31, 36, 48, 0.07);
+  border-color: rgba(124, 92, 255, 0.45);
+}
+
+html:root[data-theme='light'] .stepper {
+  background: rgba(31, 36, 48, 0.04);
+  border-color: rgba(31, 36, 48, 0.1);
+}
+
+html:root[data-theme='light'] .stepper > button {
+  color: #1f2430;
+  background: rgba(31, 36, 48, 0.06);
+  border-color: rgba(31, 36, 48, 0.1);
+}
+
+html:root[data-theme='light'] .time-field input {
+  color: #111827;
+  background: rgba(31, 36, 48, 0.04);
+  border-color: rgba(31, 36, 48, 0.1);
+}
+
+html:root[data-theme='light'] .mode-card > span:last-of-type {
+  color: #6b7280;
+}
+
+html:root[data-theme='light'] .slider {
+  background: linear-gradient(
+    90deg,
+    #a78bfa 0%,
+    #38bdf8 var(--fill),
+    rgba(31, 36, 48, 0.12) var(--fill)
+  );
+}
+
+html:root[data-theme='light'] .stat-grid {
+  border-color: rgba(31, 36, 48, 0.08);
+}
+
+/* ---------- 今日统计 ---------- */
+html:root[data-theme='light'] .gauge__track {
+  stroke: rgba(31, 36, 48, 0.1);
+}
+
+html:root[data-theme='light'] .gauge__dot {
+  fill: rgba(31, 36, 48, 0.16);
+}
+
+html:root[data-theme='light'] .gauge__center em {
+  color: #4f46e5;
+}
+
+html:root[data-theme='light'] .metrics {
+  border-color: rgba(31, 36, 48, 0.08);
+}
+
+html:root[data-theme='light'] .trend__head {
+  color: #374151;
+}
+
+html:root[data-theme='light'] .bar__track {
+  background: rgba(31, 36, 48, 0.06);
+}
+
+html:root[data-theme='light'] .bar__value {
+  color: #4f46e5;
+}
+
+/* ---------- 打卡日历 ---------- */
+html:root[data-theme='light'] .summary {
+  background: rgba(31, 36, 48, 0.03);
+  border-color: rgba(31, 36, 48, 0.08);
+}
+
+html:root[data-theme='light'] .cal-head__nav {
+  background: rgba(31, 36, 48, 0.05);
+  border-color: rgba(31, 36, 48, 0.08);
+}
+
+html:root[data-theme='light'] .cal-head__today {
+  color: #5b46c9;
+}
+
+html:root[data-theme='light'] .cell {
+  color: #6b7280;
+  background: rgba(31, 36, 48, 0.03);
+}
+
+html:root[data-theme='light'] .cell--checked {
+  color: #ffffff;
+}
+
+html:root[data-theme='light'] .cell--l1 {
+  background: rgba(124, 92, 255, 0.18);
+}
+
+html:root[data-theme='light'] .cell--l2 {
+  background: rgba(124, 92, 255, 0.34);
+}
+
+html:root[data-theme='light'] .cell--l3 {
+  background: rgba(124, 92, 255, 0.55);
+}
+
+/* ---------- 条款 / 隐私 ---------- */
+html:root[data-theme='light'] .terms,
+html:root[data-theme='light'] .policy {
+  color: #4b5563;
+}
+
+html:root[data-theme='light'] .terms__lead,
+html:root[data-theme='light'] .policy__lead {
+  color: #374151;
+  border-bottom-color: rgba(31, 36, 48, 0.08);
+}
+
+html:root[data-theme='light'] .terms strong,
+html:root[data-theme='light'] .terms h3,
+html:root[data-theme='light'] .policy strong,
+html:root[data-theme='light'] .policy h3 {
+  color: #111827;
+}
+
+html:root[data-theme='light'] .terms__date,
+html:root[data-theme='light'] .policy__date {
+  border-top-color: rgba(31, 36, 48, 0.08);
+}
+
+html:root[data-theme='light'] .terms__link,
+html:root[data-theme='light'] .policy__link,
+html:root[data-theme='light'] .policy code {
+  color: #6d5ce7;
+}
+
+html:root[data-theme='light'] .terms__link:hover,
+html:root[data-theme='light'] .policy__link:hover {
+  color: #4c1d95;
+}
+
+html:root[data-theme='light'] .policy code {
+  background: rgba(124, 92, 255, 0.1);
+}
+
+/* ---------- 诊断信息 ---------- */
+html:root[data-theme='light'] .diag__copy {
+  color: #5b46c9;
+  background: rgba(124, 92, 255, 0.1);
+  border-color: rgba(124, 92, 255, 0.3);
+}
+
+html:root[data-theme='light'] .diag__copy:hover:not(:disabled) {
+  color: #ffffff;
+  background: #6d5ce7;
+}
+
+html:root[data-theme='light'] .diag__text {
+  color: #334155;
+  background: rgba(31, 36, 48, 0.04);
+  border-color: rgba(31, 36, 48, 0.08);
+}
+
+/* ---------- 确认弹窗 ---------- */
+html:root[data-theme='light'] .dialog__message {
+  color: #4b5563;
+}
+
+html:root[data-theme='light'] .dialog__button {
+  background: rgba(31, 36, 48, 0.05);
+  border-color: rgba(31, 36, 48, 0.1);
+}
+
+html:root[data-theme='light'] .feedback__close {
+  background: none;
+  border: none;
+}

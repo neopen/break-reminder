@@ -46,8 +46,10 @@ const { confirm } = useConfirm()
 
 const LOCK_DEADLINE_KEY = 'breakly:lock-deadline'
 const LOCK_TOTAL_KEY = 'breakly:lock-total'
-const TARGET_VOLUME = 0.7
-const FADE_MS = 2000
+
+// 音量与渐入时长由设置页控制，默认值与历史行为保持一致。
+const targetVolume = ref(0.7)
+const fadeMs = ref(2000)
 
 let tickTimer: number | undefined
 let toneTimer: number | undefined
@@ -155,22 +157,27 @@ async function playTone(): Promise<void> {
   }
 }
 
-/** 提示音在 2 秒内由轻到响渐入，避免突然大声吓到人。 */
+/** 提示音按设置的音量与渐入时长由轻到响，避免突然大声吓到人。 */
 function startToneLoop(): void {
   audio = new Audio(alertAudioUrl)
   audio.preload = 'auto'
-  audio.volume = 0
 
-  const startedAt = Date.now()
-  fadeTimer = window.setInterval(() => {
-    if (!audio) return
-    const progress = Math.min(1, (Date.now() - startedAt) / FADE_MS)
-    audio.volume = TARGET_VOLUME * progress
-    if (progress >= 1 && fadeTimer) {
-      window.clearInterval(fadeTimer)
-      fadeTimer = undefined
-    }
-  }, 50)
+  const duration = Math.max(0, fadeMs.value)
+  if (duration === 0) {
+    audio.volume = targetVolume.value
+  } else {
+    audio.volume = 0
+    const startedAt = Date.now()
+    fadeTimer = window.setInterval(() => {
+      if (!audio) return
+      const progress = Math.min(1, (Date.now() - startedAt) / duration)
+      audio.volume = targetVolume.value * progress
+      if (progress >= 1 && fadeTimer) {
+        window.clearInterval(fadeTimer)
+        fadeTimer = undefined
+      }
+    }, 50)
+  }
 
   void playTone()
   toneTimer = window.setInterval(() => {
@@ -266,6 +273,8 @@ onMounted(async () => {
     try {
       const config = await getConfig()
       soundEnabled.value = config.soundEnabled
+      targetVolume.value = Math.min(1, Math.max(0, config.soundVolume / 100))
+      fadeMs.value = config.soundFadeMs
     } catch (cause) {
       console.warn('[lock] 读取提醒设置失败', cause)
     }

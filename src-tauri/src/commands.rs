@@ -115,6 +115,7 @@ pub fn get_diagnostics(app: AppHandle) -> Diagnostics {
     } else {
         "否".to_string()
     };
+    let generated_at = now_text();
 
     let summary = format!(
         "Breakly v{}（{} {}）\n\
@@ -128,7 +129,7 @@ pub fn get_diagnostics(app: AppHandle) -> Diagnostics {
         info.version,
         std::env::consts::OS,
         std::env::consts::ARCH,
-        chrono::Local::now().format("%Y-%m-%d %H:%M:%S"),
+        generated_at,
         config.start_time,
         config.end_time,
         weekday_label(&config.active_days),
@@ -153,10 +154,15 @@ pub fn get_diagnostics(app: AppHandle) -> Diagnostics {
     Diagnostics {
         version: info.version.to_string(),
         platform: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
-        generated_at: chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string(),
+        generated_at: generated_at.clone(),
         summary,
         log_tail: crate::logger::tail(200),
     }
+}
+
+fn now_text() -> String {
+    let now = chrono::Local::now();
+    now.format("%Y-%m-%d %H:%M:%S").to_string()
 }
 
 fn on_off(value: bool) -> &'static str {

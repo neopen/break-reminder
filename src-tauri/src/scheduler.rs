@@ -102,10 +102,6 @@ pub fn emit_status(app: &AppHandle) {
 
 pub fn start(app: &AppHandle) -> Result<(), String> {
     let state = app.state::<AppState>();
-    // 手动启动提醒视为取消「今天不再提醒」。
-    if let Ok(mut slot) = state.paused_until.lock() {
-        *slot = None;
-    }
     let config = state
         .config
         .lock()
@@ -119,6 +115,11 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
             "当前不在工作时段（{}–{}），提醒未启动",
             config.start_time, config.end_time
         ));
+    }
+
+    // 手动启动提醒视为取消「今天不再提醒」。
+    if let Ok(mut slot) = state.paused_until.lock() {
+        *slot = None;
     }
 
     if state.scheduler.running.swap(true, Ordering::SeqCst) {
