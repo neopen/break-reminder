@@ -17,7 +17,7 @@
 use std::sync::atomic::Ordering;
 use std::time::Duration as StdDuration;
 
-use chrono::{DateTime, Duration, Local};
+use chrono::{DateTime, Duration, Local, TimeZone};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
@@ -45,6 +45,9 @@ pub struct SchedulerStatus {
     pub next_at: Option<String>,
     pub next_at_iso: Option<String>,
     pub lock_open: bool,
+    /// 是否处于「今天不再提醒」状态
+    pub paused: bool,
+    pub paused_until: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -71,6 +74,13 @@ pub struct ReminderPostponedEvent {
 pub fn status(app: &AppHandle) -> SchedulerStatus {
     let state = app.state::<AppState>();
     let next = state.scheduler.next_at.lock().ok().and_then(|slot| *slot);
+    let now = Local::now();
+    let paused_until = state
+        .paused_until
+        .lock()
+        .ok()
+        .and_then(|slot| *slot)
+        .filter(|until| now < *until);
 
     SchedulerStatus {
         running: state.scheduler.running.load(Ordering::SeqCst),
@@ -79,6 +89,8 @@ pub fn status(app: &AppHandle) -> SchedulerStatus {
             .map(|value| value.format("%H:%M:%S").to_string()),
         next_at_iso: next.map(|value| value.to_rfc3339()),
         lock_open: app.get_webview_window("lock").is_some(),
+        paused: paused_until.is_some(),
+        paused_until: paused_until.map(|until| until.format("%H:%M").to_string()),
     }
 }
 
@@ -90,6 +102,10 @@ pub fn emit_status(app: &AppHandle) {
 
 pub fn start(app: &AppHandle) -> Result<(), String> {
     let state = app.state::<AppState>();
+    // 手动启动提醒视为取消「今天不再提醒」。
+    if let Ok(mut slot) = state.paused_until.lock() {
+        *slot = None;
+    }
     let config = state
         .config
         .lock()
@@ -139,6 +155,59 @@ pub fn stop(app: &AppHandle) {
 
     lock::close(app);
     emit_status(app);
+}
+
+/// 今天不再提醒：停止倒计时，并阻止监视循环在本日内自动恢复。
+pub fn pause_today(app: &AppHandle) -> Result<(), String> {
+    let now = Local::now();
+    let tomorrow = now
+        .date_naive()
+        .succ_opt()
+        .and_then(|date| date.and_hms_opt(0, 0, 0))
+        .and_then(|naive| Local.from_local_datetime(&naive).single())
+        .unwrap_or_else(|| now + Duration::days(1));
+
+    app.state::<AppState>()
+        .paused_until
+        .lock()
+        .map_err(|_| "暂停状态已损坏".to_string())?
+        .replace(tomorrow);
+
+    stop(app);
+    Ok(())
+}
+
+/// 当前是否处于「今天不再提醒」状态；暂停到期后自动清除标记。
+fn is_paused(app: &AppHandle, now: DateTime<Local>) -> bool {
+    let state = app.state::<AppState>();
+    let Ok(mut slot) = state.paused_until.lock() else {
+        return false;
+    };
+
+    match *slot {
+        Some(until) if now < until => true,
+        Some(_) => {
+            *slot = None;
+            false
+        }
+        None => false,
+    }
+}
+
+/// 本次休息的实际时长；开启递增休息后，连续跳过会逐步延长 1–3 分钟。
+fn break_duration_secs(app: &AppHandle, config: &AppConfig) -> u64 {
+    let base = config.lock_minutes.clamp(1, 30);
+    let extra = if config.progressive_break {
+        app.state::<AppState>()
+            .scheduler
+            .skip_streak
+            .load(Ordering::SeqCst)
+            .min(3)
+    } else {
+        0
+    };
+
+    ((base + extra) as u64) * 60
 }
 
 pub fn apply_config(app: &AppHandle, config: AppConfig) -> Result<AppConfig, String> {
@@ -234,6 +303,7 @@ pub fn skip(app: &AppHandle) -> Result<(), String> {
         .lock()
         .map_err(|_| "配置状态已损坏".to_string())?
         .clone();
+    state.scheduler.skip_streak.fetch_add(1, Ordering::SeqCst);
     schedule_next(app, &config, Local::now());
     Ok(())
 }
@@ -406,6 +476,15 @@ pub fn spawn_resume_watcher(app: AppHandle) {
                 .load(Ordering::SeqCst);
             let within = config.is_within_work_window(now);
 
+            // 「今天不再提醒」期间停止计时，也不自动恢复；到期后自动清除标记。
+            if is_paused(&app, now) {
+                if running {
+                    stop(&app);
+                }
+                lock_known = false;
+                continue;
+            }
+
             // 离开工作时段后立即停止提醒，避免显示跨天的大倒计时。
             if !within {
                 if running {
@@ -484,6 +563,11 @@ fn handle_resume(app: &AppHandle, locked: bool) {
         .running
         .load(Ordering::SeqCst);
     let now = Local::now();
+
+    // 暂停期间不自动恢复提醒。
+    if is_paused(app, now) {
+        return;
+    }
 
     // 非工作时段不启动提醒；若正在运行则直接停止。
     if !config.is_within_work_window(now) {
@@ -705,11 +789,16 @@ async fn run_loop(app: AppHandle, generation: u64) {
                 schedule_next(&app, &config, Local::now());
             }
             NotificationType::Lock => {
-                let duration = config.lock_minutes.clamp(1, 30).saturating_mul(60) as u64;
+                let duration = break_duration_secs(&app, &config);
                 let outcome = run_lock(&app, duration, config.force_lock).await;
 
                 match outcome {
                     LockOutcome::Completed => {
+                        // 完成一次休息后，递增休息的累计跳过清零。
+                        app.state::<AppState>()
+                            .scheduler
+                            .skip_streak
+                            .store(0, Ordering::SeqCst);
                         record_activity(&app);
                         if config.system_lock {
                             lock_system();
@@ -723,6 +812,10 @@ async fn run_loop(app: AppHandle, generation: u64) {
                         );
                     }
                     LockOutcome::Skipped => {
+                        app.state::<AppState>()
+                            .scheduler
+                            .skip_streak
+                            .fetch_add(1, Ordering::SeqCst);
                         schedule_next(&app, &config, Local::now());
                     }
                 }

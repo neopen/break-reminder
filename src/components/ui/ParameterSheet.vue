@@ -64,6 +64,16 @@ const SCHEDULE_PRESETS = [
   { label: '09:00–18:00', start: '09:00', end: '18:00' },
   { label: '09:00–21:00', start: '09:00', end: '21:00' },
 ]
+/** 0 = 周一 … 6 = 周日，与 Rust 侧 activeDays 一致 */
+const WEEKDAYS = [
+  { value: 0, label: '一' },
+  { value: 1, label: '二' },
+  { value: 2, label: '三' },
+  { value: 3, label: '四' },
+  { value: 4, label: '五' },
+  { value: 5, label: '六' },
+  { value: 6, label: '日' },
+]
 
 watch(
   () => config.value.intervalMinutes,
@@ -131,8 +141,24 @@ function applySchedule(start: string, end: string): void {
   void store.patchConfig({ startTime: start, endTime: end })
 }
 
+function toggleDay(day: number): void {
+  const current = config.value.activeDays
+  const next = current.includes(day)
+    ? current.filter((item) => item !== day)
+    : [...current, day].sort((a, b) => a - b)
+  // 至少保留一天，避免所有星期都被关闭。
+  if (next.length === 0) return
+  void store.patchConfig({ activeDays: next })
+}
+
 function onToggle(
-  field: 'soundEnabled' | 'forceLock' | 'systemLock' | 'autoStartReminders' | 'smartDnd',
+  field:
+    | 'soundEnabled'
+    | 'forceLock'
+    | 'systemLock'
+    | 'autoStartReminders'
+    | 'smartDnd'
+    | 'progressiveBreak',
   value: boolean,
 ): void {
   void store.patchConfig({ [field]: value } as Partial<AppConfig>)
@@ -298,6 +324,29 @@ async function resetToday(): Promise<void> {
               </div>
 
               <p class="hint">结束早于开始视为跨天时段。</p>
+
+              <p class="field-label">提醒日</p>
+              <div class="weekday-row">
+                <button
+                  v-for="day in WEEKDAYS"
+                  :key="day.value"
+                  type="button"
+                  class="weekday"
+                  :class="{ 'weekday--active': config.activeDays.includes(day.value) }"
+                  :aria-pressed="config.activeDays.includes(day.value)"
+                  @click="toggleDay(day.value)"
+                >
+                  {{ day.label }}
+                </button>
+              </div>
+              <p class="hint">未选中的星期不会触发提醒；跨天时段以开始日为准。</p>
+
+              <ToggleSwitch
+                :model-value="config.progressiveBreak"
+                label="递增休息"
+                description="连续跳过提醒时，下一次休息逐步延长（最多 3 分钟）"
+                @update:model-value="onToggle('progressiveBreak', $event)"
+              />
             </template>
 
             <!-- 提醒方式 -->
@@ -662,6 +711,37 @@ async function resetToday(): Promise<void> {
 
 .preset--wide {
   flex-basis: calc(50% - 4px);
+}
+
+.weekday-row {
+  display: flex;
+  gap: 6px;
+}
+
+.weekday {
+  flex: 1;
+  padding: 8px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #a9b0d4;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  transition:
+    color var(--hc-duration-fast) var(--hc-ease),
+    background var(--hc-duration-fast) var(--hc-ease),
+    border-color var(--hc-duration-fast) var(--hc-ease);
+}
+
+.weekday:hover {
+  color: #fff;
+  border-color: rgba(167, 139, 250, 0.5);
+}
+
+.weekday--active {
+  color: #fff;
+  background: rgba(124, 92, 255, 0.24);
+  border-color: rgba(167, 139, 250, 0.65);
 }
 
 .stepper {

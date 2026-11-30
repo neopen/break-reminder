@@ -100,6 +100,11 @@ pub fn skip_reminder(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub fn pause_today_reminder(app: AppHandle) -> Result<(), String> {
+    scheduler::pause_today(&app)
+}
+
+#[tauri::command]
 pub fn complete_lock(app: AppHandle) -> Result<(), String> {
     scheduler::resolve_lock(&app, LockOutcome::Completed);
     Ok(())

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use std::sync::atomic::{AtomicBool, AtomicU64};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64};
 use std::sync::Mutex;
 
 use chrono::{DateTime, Local};
@@ -56,6 +56,8 @@ pub struct SchedulerState {
     pub lock_tx: Mutex<Option<oneshot::Sender<LockOutcome>>>,
     /// 智能免打扰累计顺延的秒数，真正触发一次提醒后清零。
     pub deferred_seconds: AtomicU64,
+    /// 连续跳过的休息次数，用于递增休息。
+    pub skip_streak: AtomicU32,
 }
 
 #[derive(Default)]
@@ -66,5 +68,7 @@ pub struct AppState {
     pub lock_config: Mutex<LockConfig>,
     /// 每次打开/关闭锁屏窗口递增，用于终止旧的置顶巡检线程。
     pub lock_generation: AtomicU64,
+    /// 暂停提醒到指定时刻（「今天不再提醒」），到期后由监视循环恢复。
+    pub paused_until: Mutex<Option<DateTime<Local>>>,
     pub quitting: AtomicBool,
 }

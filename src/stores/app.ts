@@ -39,6 +39,7 @@ import {
   snoozeReminder,
   startReminders,
   stopReminders,
+  pauseTodayReminder,
 } from '@/services/desktop'
 import type {
   AppConfig,
@@ -68,6 +69,8 @@ function defaultConfig(): AppConfig {
     autoStartReminders: true,
     preNoticeSeconds: 10,
     smartDnd: true,
+    activeDays: [0, 1, 2, 3, 4, 5, 6],
+    progressiveBreak: false,
     doNotDisturb: {
       enabled: true,
       lunchBreak: { start: '12:00', end: '14:00' },
@@ -134,6 +137,8 @@ export const useAppStore = defineStore('app', () => {
     nextAt: null,
     nextAtIso: null,
     lockOpen: false,
+    paused: false,
+    pausedUntil: null,
   })
   // 浏览器预览默认展示“开机启动已开启”，与正式版首次运行的默认行为一致
   const autoLaunch = ref(!desktop)
@@ -164,7 +169,10 @@ export const useAppStore = defineStore('app', () => {
 
   const nextTimeLabel = computed(() => scheduler.value.nextAt ?? '--:--:--')
 
-  const statusLabel = computed(() => (scheduler.value.running ? '提醒运行中' : '提醒未启动'))
+  const statusLabel = computed(() => {
+    if (scheduler.value.paused) return '今日已暂停'
+    return scheduler.value.running ? '提醒运行中' : '提醒未启动'
+  })
 
   const modeLabel = computed(() =>
     config.value.notificationType === 'desktop' ? '桌面通知' : '锁屏通知',
@@ -298,6 +306,8 @@ export const useAppStore = defineStore('app', () => {
       nextAt: target.toTimeString().slice(0, 8),
       nextAtIso: target.toISOString(),
       lockOpen: false,
+      paused: false,
+      pausedUntil: null,
     }
   }
 
@@ -372,7 +382,14 @@ export const useAppStore = defineStore('app', () => {
 
   async function stop(): Promise<void> {
     if (!desktop) {
-      scheduler.value = { running: false, nextAt: null, nextAtIso: null, lockOpen: false }
+      scheduler.value = {
+        running: false,
+        nextAt: null,
+        nextAtIso: null,
+        lockOpen: false,
+        paused: false,
+        pausedUntil: null,
+      }
       show('预览模式：提醒已停止', 'info')
       return
     }
@@ -415,6 +432,29 @@ export const useAppStore = defineStore('app', () => {
       show('已跳过本次提醒', 'info')
     } catch (cause) {
       show(`跳过提醒失败：${describeError(cause)}`, 'danger')
+    }
+  }
+
+  /** 今天不再提醒，直到次日零点 */
+  async function pauseToday(): Promise<void> {
+    if (!desktop) {
+      scheduler.value = {
+        running: false,
+        nextAt: null,
+        nextAtIso: null,
+        lockOpen: false,
+        paused: true,
+        pausedUntil: '00:00',
+      }
+      show('预览模式：今天不再提醒', 'info')
+      return
+    }
+    try {
+      await pauseTodayReminder()
+      await loadStatus()
+      show('今天不再提醒，明天自动恢复', 'info')
+    } catch (cause) {
+      show(`暂停今日提醒失败：${describeError(cause)}`, 'danger')
     }
   }
 
@@ -501,6 +541,7 @@ export const useAppStore = defineStore('app', () => {
     stop,
     snooze,
     skip,
+    pauseToday,
     resetToday,
     toggleAutostart,
     ensureNotificationPermission,

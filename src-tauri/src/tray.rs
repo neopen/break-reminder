@@ -90,6 +90,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let start_item = MenuItem::with_id(app, "start", "开始提醒", !running, None::<&str>)?;
     let stop_item = MenuItem::with_id(app, "stop", "停止提醒", running, None::<&str>)?;
     let pause_item = MenuItem::with_id(app, "pause-30", "暂停 30 分钟", running, None::<&str>)?;
+    let pause_today_item =
+        MenuItem::with_id(app, "pause-today", "今天不再提醒", running, None::<&str>)?;
     let skip_item = MenuItem::with_id(app, "skip", "跳过本次", running, None::<&str>)?;
     let rest_item = MenuItem::with_id(app, "rest-now", "立即休息", true, None::<&str>)?;
     let quit_item = MenuItem::with_id(app, "quit", "退出应用", true, None::<&str>)?;
@@ -120,6 +122,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             &start_item,
             &stop_item,
             &pause_item,
+            &pause_today_item,
             &snooze_menu,
             &skip_item,
             &rest_item,
@@ -147,6 +150,11 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         "pause-30" => {
             if let Err(error) = scheduler::snooze(app, 30) {
                 eprintln!("[tray] 暂停提醒失败: {error}");
+            }
+        }
+        "pause-today" => {
+            if let Err(error) = scheduler::pause_today(app) {
+                eprintln!("[tray] 暂停今日提醒失败: {error}");
             }
         }
         "skip" => {

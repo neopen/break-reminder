@@ -70,6 +70,7 @@ pub fn run() {
             commands::stop_reminders,
             commands::snooze_reminder,
             commands::skip_reminder,
+            commands::pause_today_reminder,
             commands::complete_lock,
             commands::get_lock_config,
             commands::set_keyboard_blocking,

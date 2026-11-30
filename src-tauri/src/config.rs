@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-use chrono::{DateTime, Duration, Local, NaiveDateTime, NaiveTime};
+use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -167,6 +167,10 @@ pub struct AppConfig {
     pub pre_notice_seconds: u32,
     /// 检测到全屏播放或会议时自动顺延提醒
     pub smart_dnd: bool,
+    /// 允许提醒的星期，0 = 周一 … 6 = 周日
+    pub active_days: Vec<u8>,
+    /// 递增休息：连续跳过提醒时逐步延长下一次休息时长
+    pub progressive_break: bool,
     pub do_not_disturb: DoNotDisturb,
     /// 保留旧版本或未来版本新增的未知字段，避免保存时丢失。
     #[serde(flatten)]
@@ -187,6 +191,8 @@ impl Default for AppConfig {
             auto_start_reminders: true,
             pre_notice_seconds: DEFAULT_PRE_NOTICE_SECONDS,
             smart_dnd: true,
+            active_days: (0..7).collect(),
+            progressive_break: false,
             do_not_disturb: DoNotDisturb::default(),
             extra: Map::new(),
         }
@@ -201,6 +207,15 @@ impl AppConfig {
         self.lock_minutes = self.lock_minutes.clamp(MIN_LOCK_MINUTES, MAX_LOCK_MINUTES);
         self.pre_notice_seconds = self.pre_notice_seconds.min(MAX_PRE_NOTICE_SECONDS);
         self.do_not_disturb.normalize();
+
+        // 星期过滤去重排序；全部取消时回退为每天提醒，避免永远不触发。
+        self.active_days.retain(|day| *day < 7);
+        self.active_days.sort_unstable();
+        self.active_days.dedup();
+        if self.active_days.is_empty() {
+            self.active_days = (0..7).collect();
+        }
+
         self
     }
 
@@ -227,7 +242,15 @@ impl AppConfig {
         let current = now.naive_local();
         self.work_windows(current)
             .iter()
+            // 跨天时段以开始时段的星期为准，例如周五 22:00–02:00 仍属于周五。
+            .filter(|window| self.is_active_day(window.start.date()))
             .any(|window| current >= window.start && current <= window.end)
+    }
+
+    /// 指定日期是否在允许提醒的星期内。
+    pub fn is_active_day(&self, date: NaiveDate) -> bool {
+        self.active_days
+            .contains(&(date.weekday().num_days_from_monday() as u8))
     }
 }
 

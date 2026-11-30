@@ -75,6 +75,11 @@ export function skipReminder(): Promise<void> {
   return invoke<void>('skip_reminder')
 }
 
+/** 今天不再提醒，直到次日零点 */
+export function pauseTodayReminder(): Promise<void> {
+  return invoke<void>('pause_today_reminder')
+}
+
 export function completeLock(): Promise<void> {
   return invoke<void>('complete_lock')
 }

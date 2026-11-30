@@ -49,6 +49,10 @@ export interface AppConfig {
   preNoticeSeconds: number
   /** 检测到全屏播放或会议时自动顺延提醒 */
   smartDnd: boolean
+  /** 允许提醒的星期，0 = 周一 … 6 = 周日 */
+  activeDays: number[]
+  /** 递增休息：连续跳过提醒时逐步延长下一次休息时长 */
+  progressiveBreak: boolean
   doNotDisturb: DoNotDisturb
   [key: string]: unknown
 }
@@ -75,6 +79,9 @@ export interface SchedulerStatus {
   nextAt: string | null
   nextAtIso: string | null
   lockOpen: boolean
+  /** 是否处于「今天不再提醒」状态 */
+  paused: boolean
+  pausedUntil: string | null
 }
 
 /** 调度器触发提醒时广播的事件 */

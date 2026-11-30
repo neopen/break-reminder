@@ -207,6 +207,9 @@ function openSettings(kind: ParameterKind): void {
       <p v-if="isRunning" class="next-reminder">
         下次提醒 <strong>{{ nextTimeLabel }}</strong>
       </p>
+      <p v-else-if="scheduler.paused" class="next-reminder next-reminder--paused">
+        今日已暂停，<strong>{{ scheduler.pausedUntil ?? '明天' }}</strong> 后恢复
+      </p>
     </div>
 
     <div v-if="isRunning" class="quick-actions">
@@ -214,6 +217,7 @@ function openSettings(kind: ParameterKind): void {
       <button type="button" @click="store.snooze(10)">稍后 10 分</button>
       <button type="button" @click="store.snooze(30)">稍后 30 分</button>
       <button type="button" @click="store.skip()">跳过本次</button>
+      <button type="button" @click="store.pauseToday()">今天不再提醒</button>
     </div>
   </section>
 </template>
@@ -255,6 +259,14 @@ function openSettings(kind: ParameterKind): void {
 .next-reminder strong {
   font-weight: 600;
   color: #f4f6ff;
+}
+
+.next-reminder--paused {
+  color: rgba(251, 191, 36, 0.72);
+}
+
+.next-reminder--paused strong {
+  color: #fbbf24;
 }
 
 /* 圆形按钮背后的光晕 */
