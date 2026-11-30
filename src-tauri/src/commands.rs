@@ -108,10 +108,7 @@ pub fn get_diagnostics(app: AppHandle) -> Diagnostics {
     };
     let next = status.next_at.clone().unwrap_or_else(|| "--".to_string());
     let paused = if status.paused {
-        format!(
-            "是（{} 恢复）",
-            status.paused_until.clone().unwrap_or_default()
-        )
+        format!("是（{} 恢复）", status.paused_until.clone().unwrap_or_default())
     } else {
         "否".to_string()
     };

@@ -60,22 +60,22 @@ html:root[data-theme='light'] .aurora__blob {
   opacity: 0.4;
 }
 
-html:root[data-theme='light'] .metric {
+html:root[data-theme='light'] .topbar__meta .metric {
   color: #6b7280;
   background: rgba(31, 36, 48, 0.04);
   border-color: rgba(31, 36, 48, 0.08);
 }
 
-html:root[data-theme='light'] .metric:hover {
+html:root[data-theme='light'] .topbar__meta .metric:hover {
   background: rgba(31, 36, 48, 0.07);
   border-color: rgba(124, 92, 255, 0.4);
 }
 
-html:root[data-theme='light'] .metric strong {
+html:root[data-theme='light'] .topbar__meta .metric strong {
   color: #111827;
 }
 
-html:root[data-theme='light'] .metric small {
+html:root[data-theme='light'] .topbar__meta .metric small {
   color: #6b7280;
 }
 
@@ -396,6 +396,10 @@ html:root[data-theme='light'] .cal-head__today {
 html:root[data-theme='light'] .cell {
   color: #6b7280;
   background: rgba(31, 36, 48, 0.03);
+}
+
+html:root[data-theme='light'] .cell--empty {
+  background: transparent;
 }
 
 html:root[data-theme='light'] .cell--checked {
