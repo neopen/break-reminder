@@ -69,9 +69,9 @@ function defaultConfig(): AppConfig {
     autoStartReminders: true,
     preNoticeSeconds: 10,
     smartDnd: true,
-    activeDays: [0, 1, 2, 3, 4, 5, 6],
-    progressiveBreak: false,
-    theme: 'dark',
+    activeDays: [0, 1, 2, 3, 4],
+    progressiveBreak: true,
+    theme: 'system',
     soundVolume: 70,
     soundFadeMs: 2000,
     doNotDisturb: {
