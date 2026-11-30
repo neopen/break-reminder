@@ -158,10 +158,12 @@ fn create_windows(app: &AppHandle) -> Result<(), String> {
             .build()
             .map_err(|error| format!("创建锁屏窗口失败: {error}"))?;
 
-        // 用物理像素定位与缩放，避免多屏不同缩放比下的坐标换算误差。
+        // 先把窗口挪到目标显示器，再进入全屏。
+        // 直接用显示器尺寸铺满会受系统非客户区边框影响，导致屏幕边缘漏出一道背景色。
         let _ = window.set_position(tauri::PhysicalPosition::new(position.x, position.y));
         let _ = window.set_size(tauri::PhysicalSize::new(size.width, size.height));
         let _ = window.show();
+        let _ = window.set_fullscreen(true);
 
         if is_primary {
             let _ = window.set_focus();
