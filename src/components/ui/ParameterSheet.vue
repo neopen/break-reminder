@@ -339,6 +339,13 @@ async function resetToday(): Promise<void> {
                 @update:model-value="onToggle('forceLock', $event)"
               />
 
+              <ToggleSwitch
+                :model-value="config.progressiveBreak"
+                label="递增休息"
+                description="连续跳过提醒时，下一次休息逐步延长（最多 3 分钟）"
+                @update:model-value="onToggle('progressiveBreak', $event)"
+              />
+
               <p v-if="config.notificationType !== 'lock'" class="hint hint--warn">
                 当前为桌面通知模式，休息时长仅在锁屏模式下生效。
               </p>
@@ -395,13 +402,6 @@ async function resetToday(): Promise<void> {
                 </button>
               </div>
               <p class="hint">未选中的星期不会触发提醒；跨天时段以开始日为准。</p>
-
-              <ToggleSwitch
-                :model-value="config.progressiveBreak"
-                label="递增休息"
-                description="连续跳过提醒时，下一次休息逐步延长（最多 3 分钟）"
-                @update:model-value="onToggle('progressiveBreak', $event)"
-              />
             </template>
 
             <!-- 提醒方式 -->
@@ -451,6 +451,21 @@ async function resetToday(): Promise<void> {
                     : '全屏提醒会覆盖当前屏幕，可选择强制锁屏。'
                 }}
               </p>
+
+              <p class="field-label">提醒前预告</p>
+              <div class="preset-row">
+                <button
+                  v-for="preset in PRE_NOTICE_PRESETS"
+                  :key="preset.value"
+                  type="button"
+                  class="preset"
+                  :class="{ 'preset--active': config.preNoticeSeconds === preset.value }"
+                  @click="setPreNotice(preset.value)"
+                >
+                  {{ preset.label }}
+                </button>
+              </div>
+              <p class="hint">提前弹出预告，方便先保存手上工作；关闭后不再预告。</p>
             </template>
 
             <!-- 提示声音 -->
@@ -469,21 +484,6 @@ async function resetToday(): Promise<void> {
                 description="提醒时播放提示音"
                 @update:model-value="onToggle('soundEnabled', $event)"
               />
-
-              <p class="field-label">提醒前预告</p>
-              <div class="preset-row">
-                <button
-                  v-for="preset in PRE_NOTICE_PRESETS"
-                  :key="preset.value"
-                  type="button"
-                  class="preset"
-                  :class="{ 'preset--active': config.preNoticeSeconds === preset.value }"
-                  @click="setPreNotice(preset.value)"
-                >
-                  {{ preset.label }}
-                </button>
-              </div>
-              <p class="hint">提前弹出预告，方便先保存手上工作；关闭后不再预告。</p>
 
               <p class="field-label">提示音音量</p>
               <div class="slider-row">
