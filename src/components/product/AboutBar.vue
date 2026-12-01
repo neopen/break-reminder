@@ -48,6 +48,8 @@ onMounted(async () => {
   } catch (cause) {
     console.warn('[about] 读取版本失败', cause)
   }
+  // 启动时静默检查更新，有新版本时在「检查更新」右侧显示小红点。
+  void checkForUpdates(true)
 })
 
 async function openLink(url: string): Promise<void> {
@@ -58,23 +60,25 @@ async function openLink(url: string): Promise<void> {
   }
 }
 
-async function checkForUpdates(): Promise<void> {
+async function checkForUpdates(silent = false): Promise<void> {
+  if (checking.value) return
+
   checking.value = true
   try {
     pendingUpdate = await check()
     if (pendingUpdate) {
       available.value = { version: pendingUpdate.version }
-      show(`发现新版本 v${pendingUpdate.version}`, 'info')
+      if (!silent) show(`发现新版本 v${pendingUpdate.version}`, 'info')
     } else {
       available.value = null
-      show('当前已是最新版本', 'ok')
+      if (!silent) show('当前已是最新版本', 'ok')
     }
   } catch (cause) {
     const detail = describeError(cause)
     if (/valid release JSON|not found|404/i.test(detail)) {
       available.value = null
-      show('当前没有可用的发布版本', 'info')
-    } else {
+      if (!silent) show('当前没有可用的发布版本', 'info')
+    } else if (!silent) {
       show('检查更新失败：网络异常，稍后再试', 'danger')
     }
   } finally {
@@ -125,8 +129,19 @@ async function installUpdate(): Promise<void> {
       >
         {{ installing ? '安装中…' : installLabel }}
       </button>
-      <button type="button" class="about-bar__link" :disabled="checking" @click="checkForUpdates">
+      <button
+        type="button"
+        class="about-bar__link about-bar__update"
+        :disabled="checking"
+        @click="checkForUpdates()"
+      >
         {{ checking ? '检查中…' : '检查更新' }}
+        <span
+          v-if="available && !checking"
+          class="about-bar__dot"
+          role="status"
+          aria-label="有新版本"
+        ></span>
       </button>
     </div>
   </footer>
@@ -195,6 +210,32 @@ async function installUpdate(): Promise<void> {
 .about-bar__link--strong {
   font-weight: 600;
   color: var(--hc-color-brand-deep);
+}
+
+.about-bar__update {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.about-bar__dot {
+  width: 6px;
+  height: 6px;
+  background: #ef4444;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.18);
+  animation: about-dot-pulse 1.8s var(--hc-ease) infinite;
+}
+
+@keyframes about-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.4;
+  }
 }
 
 @media (max-width: 520px) {
