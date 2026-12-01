@@ -1,13 +1,31 @@
 <script setup lang="ts">
+/*
+ * Copyright 2026 neopen (余一叶知秋尽)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     `https://www.apache.org/licenses/LICENSE-2.0`
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 
 import AppButton from '@/components/AppButton.vue'
 import DndEditor from '@/components/product/DndEditor.vue'
+import DiagnosticsDialog from '@/components/product/DiagnosticsDialog.vue'
+import FeedbackDialog from '@/components/ui/FeedbackDialog.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useAppStore } from '@/stores/app'
-import type { AppConfig, DoNotDisturb, NotificationType } from '@/types/desktop'
+import type { AppConfig, DoNotDisturb, NotificationType, ThemeMode } from '@/types/desktop'
 import type { ParameterKind } from '@/types/ui'
 
 const props = defineProps<{ kind: ParameterKind | null }>()
@@ -17,12 +35,15 @@ const store = useAppStore()
 const { config, stats, autoLaunch, saving, saved } = storeToRefs(store)
 const { confirm } = useConfirm()
 
+const feedbackOpen = ref(false)
+const diagnosticsOpen = ref(false)
+
 const META: Record<ParameterKind, { icon: string; title: string; subtitle: string }> = {
   interval: { icon: '⏱', title: '提醒间隔', subtitle: '多久提醒你起来活动一次' },
   duration: { icon: '🧘', title: '休息时长', subtitle: '锁屏休息倒计时的时长' },
   schedule: { icon: '🗓', title: '工作时段', subtitle: '只在设定时段内触发提醒' },
   mode: { icon: '🔔', title: '提醒方式', subtitle: '弹窗通知，或全屏强制休息' },
-  sound: { icon: '🔊', title: '提示声音', subtitle: '提醒时播放提示音' },
+  sound: { icon: '🔊', title: '提示声音', subtitle: '提醒音效与提醒前的预告' },
   dnd: { icon: '🌙', title: '免打扰', subtitle: '午休与自定义时段内不提醒' },
   system: { icon: '⚙', title: '系统与统计', subtitle: '开机启动、系统锁屏与今日数据' },
 }
@@ -31,15 +52,40 @@ const meta = computed(() => META[props.kind ?? 'interval'])
 
 const panelRef = ref<HTMLElement | null>(null)
 const draftInterval = ref(config.value.intervalMinutes)
+const draftVolume = ref(config.value.soundVolume)
+const draftFade = ref(config.value.soundFadeMs)
+
+const THEMES: { value: ThemeMode; label: string }[] = [
+  { value: 'dark', label: '深色' },
+  { value: 'light', label: '浅色' },
+  { value: 'system', label: '跟随系统' },
+]
 
 const intervalFill = computed(() => `${((draftInterval.value - 10) / (300 - 10)) * 100}%`)
 
 const INTERVAL_PRESETS = [20, 30, 40, 60, 90]
 const DURATION_PRESETS = [1, 3, 5, 10, 15]
+const PRE_NOTICE_PRESETS = [
+  { label: '关闭', value: 0 },
+  { label: '5 秒', value: 5 },
+  { label: '10 秒', value: 10 },
+  { label: '15 秒', value: 15 },
+  { label: '30 秒', value: 30 },
+]
 const SCHEDULE_PRESETS = [
   { label: '08:00–18:00', start: '08:00', end: '18:00' },
   { label: '09:00–18:00', start: '09:00', end: '18:00' },
   { label: '09:00–21:00', start: '09:00', end: '21:00' },
+]
+/** 0 = 周一 … 6 = 周日，与 Rust 侧 activeDays 一致 */
+const WEEKDAYS = [
+  { value: 0, label: '一' },
+  { value: 1, label: '二' },
+  { value: 2, label: '三' },
+  { value: 3, label: '四' },
+  { value: 4, label: '五' },
+  { value: 5, label: '六' },
+  { value: 6, label: '日' },
 ]
 
 watch(
@@ -47,6 +93,24 @@ watch(
   (value) => {
     draftInterval.value = value
   },
+)
+
+watch(
+  () => config.value.soundVolume,
+  (value) => {
+    draftVolume.value = value
+  },
+)
+
+watch(
+  () => config.value.soundFadeMs,
+  (value) => {
+    draftFade.value = value
+  },
+)
+
+const fadeLabel = computed(() =>
+  draftFade.value === 0 ? '不渐入' : `${(draftFade.value / 1000).toFixed(1)} 秒`,
 )
 
 watch(
@@ -108,11 +172,61 @@ function applySchedule(start: string, end: string): void {
   void store.patchConfig({ startTime: start, endTime: end })
 }
 
+function toggleDay(day: number): void {
+  const current = config.value.activeDays
+  const next = current.includes(day)
+    ? current.filter((item) => item !== day)
+    : [...current, day].sort((a, b) => a - b)
+  // 至少保留一天，避免所有星期都被关闭。
+  if (next.length === 0) return
+  void store.patchConfig({ activeDays: next })
+}
+
 function onToggle(
-  field: 'soundEnabled' | 'forceLock' | 'systemLock' | 'autoStartReminders',
+  field:
+    | 'soundEnabled'
+    | 'forceLock'
+    | 'systemLock'
+    | 'autoStartReminders'
+    | 'smartDnd'
+    | 'progressiveBreak',
   value: boolean,
 ): void {
   void store.patchConfig({ [field]: value } as Partial<AppConfig>)
+}
+
+function setPreNotice(value: number): void {
+  if (value === config.value.preNoticeSeconds) return
+  void store.patchConfig({ preNoticeSeconds: value })
+}
+
+function onVolumeInput(event: Event): void {
+  draftVolume.value = Number((event.target as HTMLInputElement).value)
+}
+
+function commitVolume(): void {
+  const value = Math.min(100, Math.max(0, Math.round(draftVolume.value / 5) * 5))
+  draftVolume.value = value
+  if (value !== config.value.soundVolume) {
+    void store.patchConfig({ soundVolume: value })
+  }
+}
+
+function onFadeInput(event: Event): void {
+  draftFade.value = Number((event.target as HTMLInputElement).value)
+}
+
+function commitFade(): void {
+  const value = Math.min(5000, Math.max(0, Math.round(draftFade.value / 500) * 500))
+  draftFade.value = value
+  if (value !== config.value.soundFadeMs) {
+    void store.patchConfig({ soundFadeMs: value })
+  }
+}
+
+function setTheme(value: ThemeMode): void {
+  if (value === config.value.theme) return
+  void store.patchConfig({ theme: value })
 }
 
 function setMode(value: NotificationType): void {
@@ -230,6 +344,13 @@ async function resetToday(): Promise<void> {
                 @update:model-value="onToggle('forceLock', $event)"
               />
 
+              <ToggleSwitch
+                :model-value="config.progressiveBreak"
+                label="递增休息"
+                description="连续跳过提醒时，下一次休息逐步延长（最多 3 分钟）"
+                @update:model-value="onToggle('progressiveBreak', $event)"
+              />
+
               <p v-if="config.notificationType !== 'lock'" class="hint hint--warn">
                 当前为桌面通知模式，休息时长仅在锁屏模式下生效。
               </p>
@@ -270,6 +391,22 @@ async function resetToday(): Promise<void> {
               </div>
 
               <p class="hint">结束早于开始视为跨天时段。</p>
+
+              <p class="field-label">提醒日</p>
+              <div class="weekday-row">
+                <button
+                  v-for="day in WEEKDAYS"
+                  :key="day.value"
+                  type="button"
+                  class="weekday"
+                  :class="{ 'weekday--active': config.activeDays.includes(day.value) }"
+                  :aria-pressed="config.activeDays.includes(day.value)"
+                  @click="toggleDay(day.value)"
+                >
+                  {{ day.label }}
+                </button>
+              </div>
+              <p class="hint">未选中的星期不会触发提醒；跨天时段以开始日为准。</p>
             </template>
 
             <!-- 提醒方式 -->
@@ -319,6 +456,21 @@ async function resetToday(): Promise<void> {
                     : '全屏提醒会覆盖当前屏幕，可选择强制锁屏。'
                 }}
               </p>
+
+              <p class="field-label">提醒前预告</p>
+              <div class="preset-row">
+                <button
+                  v-for="preset in PRE_NOTICE_PRESETS"
+                  :key="preset.value"
+                  type="button"
+                  class="preset"
+                  :class="{ 'preset--active': config.preNoticeSeconds === preset.value }"
+                  @click="setPreNotice(preset.value)"
+                >
+                  {{ preset.label }}
+                </button>
+              </div>
+              <p class="hint">提前弹出预告，方便先保存手上工作；关闭后不再预告。</p>
             </template>
 
             <!-- 提示声音 -->
@@ -337,6 +489,43 @@ async function resetToday(): Promise<void> {
                 description="提醒时播放提示音"
                 @update:model-value="onToggle('soundEnabled', $event)"
               />
+
+              <p class="field-label">提示音音量</p>
+              <div class="slider-row">
+                <input
+                  class="slider"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  :value="draftVolume"
+                  :style="{ '--fill': `${draftVolume}%` }"
+                  aria-label="提示音音量"
+                  @input="onVolumeInput"
+                  @change="commitVolume"
+                />
+                <span class="slider-value">{{ draftVolume }}%</span>
+              </div>
+
+              <p class="field-label">渐入时长</p>
+              <div class="slider-row">
+                <input
+                  class="slider"
+                  type="range"
+                  min="0"
+                  max="5000"
+                  step="500"
+                  :value="draftFade"
+                  :style="{ '--fill': `${draftFade / 50}%` }"
+                  aria-label="提示音渐入时长"
+                  @input="onFadeInput"
+                  @change="commitFade"
+                />
+                <span class="slider-value">{{ fadeLabel }}</span>
+              </div>
+              <p class="hint">音量会立即应用到下一次提醒；渐入可避免安静环境下突然变响。</p>
+
+              <AppButton variant="ghost" block @click="store.previewSound()">试听提示音</AppButton>
             </template>
 
             <!-- 免打扰 -->
@@ -368,6 +557,28 @@ async function resetToday(): Promise<void> {
                 @update:model-value="onToggle('systemLock', $event)"
               />
 
+              <ToggleSwitch
+                :model-value="config.smartDnd"
+                label="智能免打扰"
+                description="检测到全屏播放或会议中，自动顺延 5 分钟提醒（最多 30 分钟）"
+                @update:model-value="onToggle('smartDnd', $event)"
+              />
+
+              <p class="field-label">外观主题</p>
+              <div class="preset-row">
+                <button
+                  v-for="theme in THEMES"
+                  :key="theme.value"
+                  type="button"
+                  class="preset"
+                  :class="{ 'preset--active': config.theme === theme.value }"
+                  @click="setTheme(theme.value)"
+                >
+                  {{ theme.label }}
+                </button>
+              </div>
+              <p class="hint">锁屏休息页始终使用深色，避免夜间刺眼。</p>
+
               <div class="stat-grid">
                 <div class="stat">
                   <strong
@@ -388,6 +599,16 @@ async function resetToday(): Promise<void> {
               <AppButton variant="ghost" block @click="resetToday">重置今日统计</AppButton>
 
               <p class="hint">关闭窗口会隐藏到托盘；右键托盘图标可退出应用。</p>
+
+              <p class="field-label">帮助与反馈</p>
+              <div class="preset-row">
+                <button type="button" class="preset preset--wide" @click="feedbackOpen = true">
+                  功能反馈
+                </button>
+                <button type="button" class="preset preset--wide" @click="diagnosticsOpen = true">
+                  诊断信息
+                </button>
+              </div>
             </template>
           </div>
 
@@ -398,6 +619,9 @@ async function resetToday(): Promise<void> {
       </div>
     </Transition>
   </Teleport>
+
+  <FeedbackDialog v-model:open="feedbackOpen" />
+  <DiagnosticsDialog v-model:open="diagnosticsOpen" />
 </template>
 
 <style scoped>
@@ -614,6 +838,53 @@ async function resetToday(): Promise<void> {
   flex-basis: calc(50% - 4px);
 }
 
+.weekday-row {
+  display: flex;
+  gap: 6px;
+}
+
+.weekday {
+  flex: 1;
+  padding: 8px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #a9b0d4;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  transition:
+    color var(--hc-duration-fast) var(--hc-ease),
+    background var(--hc-duration-fast) var(--hc-ease),
+    border-color var(--hc-duration-fast) var(--hc-ease);
+}
+
+.weekday:hover {
+  color: #fff;
+  border-color: rgba(167, 139, 250, 0.5);
+}
+
+.weekday--active {
+  color: #fff;
+  background: rgba(124, 92, 255, 0.24);
+  border-color: rgba(167, 139, 250, 0.65);
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: var(--hc-space-3);
+}
+
+.slider-value {
+  flex-shrink: 0;
+  min-width: 48px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hc-color-text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .stepper {
   display: flex;
   align-items: center;
@@ -811,6 +1082,13 @@ async function resetToday(): Promise<void> {
   font-size: 11px;
   line-height: 1.6;
   color: #8d94bd;
+}
+
+.field-label {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #c7cdf0;
 }
 
 .hint--warn {

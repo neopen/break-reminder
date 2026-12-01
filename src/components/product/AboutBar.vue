@@ -1,4 +1,20 @@
 <script setup lang="ts">
+/*
+ * Copyright 2026 neopen (余一叶知秋尽)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     `https://www.apache.org/licenses/LICENSE-2.0`
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 import { computed, onMounted, ref } from 'vue'
 
 import { getVersion } from '@tauri-apps/api/app'
@@ -6,19 +22,19 @@ import { relaunch } from '@tauri-apps/plugin-process'
 import { check, type Update } from '@tauri-apps/plugin-updater'
 
 import PrivacyDialog from '@/components/product/PrivacyDialog.vue'
-import FeedbackDialog from '@/components/ui/FeedbackDialog.vue'
+import TermsDialog from '@/components/product/TermsDialog.vue'
 import { useToast } from '@/composables/useToast'
 import { describeError } from '@/utils/error'
 import { openExternalLink } from '@/utils/openExternal'
 
 const { show } = useToast()
 
-const version = ref('1.1.0')
+const version = ref('1.3.0')
 const checking = ref(false)
 const installing = ref(false)
 const available = ref<{ version: string } | null>(null)
-const feedbackOpen = ref(false)
 const privacyOpen = ref(false)
+const termsOpen = ref(false)
 
 let pendingUpdate: Update | null = null
 
@@ -94,9 +110,9 @@ async function installUpdate(): Promise<void> {
         在线工具
       </button>
       <span class="about-bar__sep" aria-hidden="true">·</span>
-      <button type="button" class="about-bar__link" @click="feedbackOpen = true">功能反馈</button>
-      <span class="about-bar__sep" aria-hidden="true">·</span>
       <button type="button" class="about-bar__link" @click="privacyOpen = true">隐私政策</button>
+      <span class="about-bar__sep" aria-hidden="true">·</span>
+      <button type="button" class="about-bar__link" @click="termsOpen = true">服务条款</button>
     </div>
 
     <div class="about-bar__right">
@@ -115,8 +131,8 @@ async function installUpdate(): Promise<void> {
     </div>
   </footer>
 
-  <FeedbackDialog v-model:open="feedbackOpen" />
   <PrivacyDialog v-model:open="privacyOpen" />
+  <TermsDialog v-model:open="termsOpen" />
 </template>
 
 <style scoped>

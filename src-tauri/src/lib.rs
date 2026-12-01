@@ -1,7 +1,24 @@
+/*
+ * Copyright 2026 neopen (余一叶知秋尽)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     `https://www.apache.org/licenses/LICENSE-2.0`
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 mod commands;
 mod config;
 mod keyboard;
 mod lock;
+mod logger;
 mod scheduler;
 mod state;
 mod stats;
@@ -49,11 +66,13 @@ pub fn run() {
             commands::get_stats,
             commands::get_daily_records,
             commands::reset_today_stats,
+            commands::get_diagnostics,
             commands::get_scheduler_status,
             commands::start_reminders,
             commands::stop_reminders,
             commands::snooze_reminder,
             commands::skip_reminder,
+            commands::pause_today_reminder,
             commands::complete_lock,
             commands::get_lock_config,
             commands::set_keyboard_blocking,
@@ -66,6 +85,7 @@ pub fn run() {
             // 开机自启由插件附加 --autostart 参数，用于区分静默启动与手动启动。
             let launched_at_login = std::env::args().any(|arg| arg == "--autostart");
             let handle = app.handle();
+            logger::init(handle);
             let paths = store::init(handle).map_err(std::io::Error::other)?;
 
             // 首次运行默认开启开机启动；写入标记后，后续启动尊重用户的手动开关。

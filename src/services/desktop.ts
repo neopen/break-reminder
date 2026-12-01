@@ -1,8 +1,25 @@
+/*
+ * Copyright 2026 neopen (余一叶知秋尽)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     `https://www.apache.org/licenses/LICENSE-2.0`
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 import { invoke } from '@tauri-apps/api/core'
 
 import type {
   AppConfig,
   DailyRecord,
+  Diagnostics,
   LockConfig,
   RuntimeStatus,
   SchedulerStatus,
@@ -43,6 +60,11 @@ export function getSchedulerStatus(): Promise<SchedulerStatus> {
   return invoke<SchedulerStatus>('get_scheduler_status')
 }
 
+/** 版本、系统、配置摘要与日志尾部，用于一键复制诊断信息 */
+export function getDiagnostics(): Promise<Diagnostics> {
+  return invoke<Diagnostics>('get_diagnostics')
+}
+
 export function startReminders(): Promise<void> {
   return invoke<void>('start_reminders')
 }
@@ -57,6 +79,11 @@ export function snoozeReminder(minutes: number): Promise<void> {
 
 export function skipReminder(): Promise<void> {
   return invoke<void>('skip_reminder')
+}
+
+/** 今天不再提醒，直到次日零点 */
+export function pauseTodayReminder(): Promise<void> {
+  return invoke<void>('pause_today_reminder')
 }
 
 export function completeLock(): Promise<void> {

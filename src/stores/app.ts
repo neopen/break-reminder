@@ -1,4 +1,20 @@
-import { computed, ref } from 'vue'
+/*
+ * Copyright 2026 neopen (余一叶知秋尽)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     `https://www.apache.org/licenses/LICENSE-2.0`
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 
 import alertAudioUrl from '../../assets/audio/alert.wav'
@@ -23,11 +39,14 @@ import {
   snoozeReminder,
   startReminders,
   stopReminders,
+  pauseTodayReminder,
 } from '@/services/desktop'
 import type {
   AppConfig,
   DailyRecord,
+  PreNoticeEvent,
   ReminderEvent,
+  ReminderPostponedEvent,
   SchedulerStatus,
   StatsSummary,
 } from '@/types/desktop'
@@ -48,6 +67,13 @@ function defaultConfig(): AppConfig {
     soundEnabled: true,
     notificationType: 'lock',
     autoStartReminders: true,
+    preNoticeSeconds: 10,
+    smartDnd: true,
+    activeDays: [0, 1, 2, 3, 4],
+    progressiveBreak: true,
+    theme: 'system',
+    soundVolume: 70,
+    soundFadeMs: 2000,
     doNotDisturb: {
       enabled: true,
       lunchBreak: { start: '12:00', end: '14:00' },
@@ -114,6 +140,8 @@ export const useAppStore = defineStore('app', () => {
     nextAt: null,
     nextAtIso: null,
     lockOpen: false,
+    paused: false,
+    pausedUntil: null,
   })
   // 浏览器预览默认展示“开机启动已开启”，与正式版首次运行的默认行为一致
   const autoLaunch = ref(!desktop)
@@ -121,6 +149,29 @@ export const useAppStore = defineStore('app', () => {
   const saving = ref(false)
   const saved = ref(false)
   const now = ref(Date.now())
+
+  // ---------- 主题 ----------
+  const systemDark = ref(false)
+
+  function applyTheme(): void {
+    const mode =
+      config.value.theme === 'system' ? (systemDark.value ? 'dark' : 'light') : config.value.theme
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.theme = mode
+    }
+  }
+
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    systemDark.value = media.matches
+    media.addEventListener('change', (event) => {
+      systemDark.value = event.matches
+      applyTheme()
+    })
+  }
+
+  watch(() => config.value.theme, applyTheme)
+  applyTheme()
 
   let initialized = false
   let savedTimer: number | undefined
@@ -144,7 +195,10 @@ export const useAppStore = defineStore('app', () => {
 
   const nextTimeLabel = computed(() => scheduler.value.nextAt ?? '--:--:--')
 
-  const statusLabel = computed(() => (scheduler.value.running ? '提醒运行中' : '提醒未启动'))
+  const statusLabel = computed(() => {
+    if (scheduler.value.paused) return '今日已暂停'
+    return scheduler.value.running ? '提醒运行中' : '提醒未启动'
+  })
 
   const modeLabel = computed(() =>
     config.value.notificationType === 'desktop' ? '桌面通知' : '锁屏通知',
@@ -202,6 +256,16 @@ export const useAppStore = defineStore('app', () => {
     unlisteners.push(
       await listen<ReminderEvent>('reminder-due', (event) => {
         void handleReminder(event.payload)
+      }),
+    )
+    unlisteners.push(
+      await listen<PreNoticeEvent>('reminder-pre', (event) => {
+        show(`${event.payload.seconds} 秒后开始休息，先保存一下手上的工作吧`, 'info', 4000)
+      }),
+    )
+    unlisteners.push(
+      await listen<ReminderPostponedEvent>('reminder-postponed', (event) => {
+        show(`检测到你正在全屏或会议中，提醒已顺延 ${event.payload.minutes} 分钟`, 'warn', 4000)
       }),
     )
   }
@@ -268,6 +332,8 @@ export const useAppStore = defineStore('app', () => {
       nextAt: target.toTimeString().slice(0, 8),
       nextAtIso: target.toISOString(),
       lockOpen: false,
+      paused: false,
+      pausedUntil: null,
     }
   }
 
@@ -342,7 +408,14 @@ export const useAppStore = defineStore('app', () => {
 
   async function stop(): Promise<void> {
     if (!desktop) {
-      scheduler.value = { running: false, nextAt: null, nextAtIso: null, lockOpen: false }
+      scheduler.value = {
+        running: false,
+        nextAt: null,
+        nextAtIso: null,
+        lockOpen: false,
+        paused: false,
+        pausedUntil: null,
+      }
       show('预览模式：提醒已停止', 'info')
       return
     }
@@ -388,6 +461,29 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
+  /** 今天不再提醒，直到次日零点 */
+  async function pauseToday(): Promise<void> {
+    if (!desktop) {
+      scheduler.value = {
+        running: false,
+        nextAt: null,
+        nextAtIso: null,
+        lockOpen: false,
+        paused: true,
+        pausedUntil: '00:00',
+      }
+      show('预览模式：今天不再提醒', 'info')
+      return
+    }
+    try {
+      await pauseTodayReminder()
+      await loadStatus()
+      show('今天不再提醒，明天自动恢复', 'info')
+    } catch (cause) {
+      show(`暂停今日提醒失败：${describeError(cause)}`, 'danger')
+    }
+  }
+
   async function resetToday(): Promise<void> {
     if (!desktop) {
       stats.value = { ...stats.value, todayCount: 0 }
@@ -423,14 +519,36 @@ export const useAppStore = defineStore('app', () => {
     }
   }
 
-  function playAlert(): void {
+  function playAlert(
+    volume = config.value.soundVolume / 100,
+    fadeMs = config.value.soundFadeMs,
+  ): void {
     try {
       const audio = new Audio(alertAudioUrl)
-      audio.volume = 0.7
+      const target = Math.min(1, Math.max(0, volume))
+      const duration = Math.max(0, fadeMs)
+      audio.volume = duration > 0 ? 0 : target
       void audio.play().catch(() => undefined)
+
+      // 渐入：按步进提升音量，避免在安静环境下突然变响。
+      if (duration > 0 && target > 0) {
+        const steps = 24
+        const stepMs = Math.max(25, duration / steps)
+        let step = 0
+        const timer = window.setInterval(() => {
+          step += 1
+          audio.volume = Math.min(target, (target * step) / steps)
+          if (step >= steps) window.clearInterval(timer)
+        }, stepMs)
+      }
     } catch (cause) {
       console.warn('[app] 播放提醒音效失败', cause)
     }
+  }
+
+  /** 设置页试听：按当前音量与渐入参数播放一次 */
+  function previewSound(): void {
+    playAlert()
   }
 
   async function handleReminder(event: ReminderEvent): Promise<void> {
@@ -471,8 +589,10 @@ export const useAppStore = defineStore('app', () => {
     stop,
     snooze,
     skip,
+    pauseToday,
     resetToday,
     toggleAutostart,
     ensureNotificationPermission,
+    previewSound,
   }
 })

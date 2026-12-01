@@ -1,4 +1,20 @@
 <script setup lang="ts">
+/*
+ * Copyright 2026 neopen (余一叶知秋尽)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     `https://www.apache.org/licenses/LICENSE-2.0`
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import { useToast } from '@/composables/useToast'
@@ -55,36 +71,38 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <div v-if="open" class="feedback-backdrop" @click.self="close">
-    <div class="feedback" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
-      <button type="button" class="feedback__close" aria-label="关闭" @click="close">×</button>
-      <h3 id="feedback-title" class="feedback__title">功能反馈</h3>
-      <p class="feedback__hint">遇到问题或有新的想法？欢迎通过以下方式告诉我们。</p>
+  <Teleport to="body">
+    <div v-if="open" class="feedback-backdrop" @click.self="close">
+      <div class="feedback" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
+        <button type="button" class="feedback__close" aria-label="关闭" @click="close">×</button>
+        <h3 id="feedback-title" class="feedback__title">功能反馈</h3>
+        <p class="feedback__hint">遇到问题或有新的想法？欢迎通过以下方式告诉我们。</p>
 
-      <div class="feedback__options">
-        <button
-          ref="firstOptionRef"
-          type="button"
-          class="feedback__option"
-          @click="openOption(mailtoUrl)"
-        >
-          <span class="feedback__icon" aria-hidden="true">✉️</span>
-          <span class="feedback__body">
-            <span class="feedback__option-title">发送邮件</span>
-            <span class="feedback__option-desc">{{ FEEDBACK_EMAIL }}</span>
-          </span>
-        </button>
+        <div class="feedback__options">
+          <button
+            ref="firstOptionRef"
+            type="button"
+            class="feedback__option"
+            @click="openOption(mailtoUrl)"
+          >
+            <span class="feedback__icon" aria-hidden="true">✉️</span>
+            <span class="feedback__body">
+              <span class="feedback__option-title">发送邮件</span>
+              <span class="feedback__option-desc">{{ FEEDBACK_EMAIL }}</span>
+            </span>
+          </button>
 
-        <button type="button" class="feedback__option" @click="openOption(FEEDBACK_ISSUES_URL)">
-          <span class="feedback__icon" aria-hidden="true">💬</span>
-          <span class="feedback__body">
-            <span class="feedback__option-title">在线反馈</span>
-            <span class="feedback__option-desc">在 GitHub Issues 中提交问题</span>
-          </span>
-        </button>
+          <button type="button" class="feedback__option" @click="openOption(FEEDBACK_ISSUES_URL)">
+            <span class="feedback__icon" aria-hidden="true">💬</span>
+            <span class="feedback__body">
+              <span class="feedback__option-title">在线反馈</span>
+              <span class="feedback__option-desc">在 GitHub Issues 中提交问题</span>
+            </span>
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </Teleport>
 </template>
 
 <style scoped>

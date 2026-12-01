@@ -1,3 +1,19 @@
+/*
+ * Copyright 2026 neopen (余一叶知秋尽)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     `https://www.apache.org/licenses/LICENSE-2.0`
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 html,
 body,
 #lock-app {
@@ -27,73 +43,58 @@ body {
     linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
 }
 
-/* 背景插画层：左右各一张不同画面，白线稿用 screen 混合去掉黑底，缓慢漂移营造呼吸感 */
+/* 背景角色层：左右各一个分层 SVG 线稿小人，左图镜像，边缘渐隐 */
 .lock-backdrop {
-  position: absolute;
+  position: fixed;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
 
 .lock-backdrop--left {
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 30%, transparent 55%);
-  mask-image: linear-gradient(to right, #000 0%, #000 30%, transparent 55%);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 34%, transparent 62%);
+  mask-image: linear-gradient(to right, #000 0%, #000 34%, transparent 62%);
 }
 
 .lock-backdrop--right {
-  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 30%, transparent 55%);
-  mask-image: linear-gradient(to left, #000 0%, #000 30%, transparent 55%);
+  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 34%, transparent 62%);
+  mask-image: linear-gradient(to left, #000 0%, #000 34%, transparent 62%);
 }
 
-.lock-backdrop-art {
+.lock-mocap {
   position: absolute;
-  inset: -4%;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-  opacity: 0.16;
-  mix-blend-mode: screen;
-  animation: lock-drift 24s ease-in-out infinite alternate;
+  bottom: 12vh;
+  width: min(36vw, 460px);
+  height: min(68vh, 680px);
+  opacity: 0.27;
+  color: #fff;
+  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.08));
 }
 
-.lock-backdrop--left .lock-backdrop-art {
-  animation: lock-drift-flipped 28s ease-in-out infinite alternate;
+.lock-backdrop--left .lock-mocap {
+  left: 3vw;
+  transform: scaleX(-1);
 }
 
-/* 场景切换：新图淡入、旧图同时淡出，10 秒一次 */
-.lock-fade-enter-active,
-.lock-fade-leave-active {
-  transition: opacity 1.2s ease;
+.lock-backdrop--right .lock-mocap {
+  right: 3vw;
 }
 
-.lock-fade-enter-from,
-.lock-fade-leave-to {
-  opacity: 0;
+.lock-mocap__svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-/* 仅用 transform 动画，由合成器处理，避免触发重绘 */
-@keyframes lock-drift {
-  from {
-    transform: translate3d(0, -10px, 0) scale(1.02);
-  }
-  to {
-    transform: translate3d(0, 10px, 0) scale(1.06);
-  }
-}
-
-@keyframes lock-drift-flipped {
-  from {
-    transform: scaleX(-1) translate3d(0, -8px, 0) scale(1.02);
-  }
-  to {
-    transform: scaleX(-1) translate3d(0, 8px, 0) scale(1.06);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lock-backdrop-art {
-    animation: none;
-  }
+/* 动捕骨架：统一细描边，圆头线帽让关节自然重合 */
+.lock-mocap__svg line,
+.lock-mocap__svg circle,
+.lock-mocap__svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .lock-glow {
@@ -102,6 +103,7 @@ body {
   filter: blur(2px);
   opacity: 0.5;
   pointer-events: none;
+  animation: lock-glow-pulse 9s ease-in-out infinite;
 }
 
 .lock-glow--one {
@@ -118,6 +120,26 @@ body {
   width: 420px;
   height: 420px;
   background: radial-gradient(circle, rgba(34, 197, 94, 0.2), transparent 70%);
+  animation-delay: -4.5s;
+}
+
+/* 光晕缓慢呼吸，和线稿漂移错开节奏 */
+@keyframes lock-glow-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.62;
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lock-glow {
+    animation: none;
+  }
 }
 
 .lock-card {

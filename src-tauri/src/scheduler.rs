@@ -1,7 +1,23 @@
+/*
+ * Copyright 2026 neopen (余一叶知秋尽)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     `https://www.apache.org/licenses/LICENSE-2.0`
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 use std::sync::atomic::Ordering;
 use std::time::Duration as StdDuration;
 
-use chrono::{DateTime, Duration, Local};
+use chrono::{DateTime, Duration, Local, TimeZone};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
@@ -17,6 +33,10 @@ const MAX_SLEEP_MS: i64 = 5 * 60 * 1000;
 const RESUME_GAP_MS: i64 = 30 * 1000;
 /// 休眠/锁屏检测轮询间隔；即使提醒未运行也能感知唤醒。
 const RESUME_WATCH_INTERVAL: StdDuration = StdDuration::from_secs(2);
+/// 检测到全屏/会议时每次顺延的时长。
+const DEFER_STEP_SECS: u64 = 5 * 60;
+/// 单次提醒最多累计顺延的时长，超过后照常提醒。
+const MAX_DEFER_SECS: u64 = 30 * 60;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -25,6 +45,9 @@ pub struct SchedulerStatus {
     pub next_at: Option<String>,
     pub next_at_iso: Option<String>,
     pub lock_open: bool,
+    /// 是否处于「今天不再提醒」状态
+    pub paused: bool,
+    pub paused_until: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -34,9 +57,30 @@ pub struct ReminderEvent {
     pub sound_enabled: bool,
 }
 
+/// 提醒前的预告事件，前端用于弹出轻提示。
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PreNoticeEvent {
+    pub seconds: u32,
+}
+
+/// 因全屏/会议而顺延提醒的事件。
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReminderPostponedEvent {
+    pub minutes: u32,
+}
+
 pub fn status(app: &AppHandle) -> SchedulerStatus {
     let state = app.state::<AppState>();
     let next = state.scheduler.next_at.lock().ok().and_then(|slot| *slot);
+    let now = Local::now();
+    let paused_until = state
+        .paused_until
+        .lock()
+        .ok()
+        .and_then(|slot| *slot)
+        .filter(|until| now < *until);
 
     SchedulerStatus {
         running: state.scheduler.running.load(Ordering::SeqCst),
@@ -45,11 +89,15 @@ pub fn status(app: &AppHandle) -> SchedulerStatus {
             .map(|value| value.format("%H:%M:%S").to_string()),
         next_at_iso: next.map(|value| value.to_rfc3339()),
         lock_open: app.get_webview_window("lock").is_some(),
+        paused: paused_until.is_some(),
+        paused_until: paused_until.map(|until| until.format("%H:%M").to_string()),
     }
 }
 
 pub fn emit_status(app: &AppHandle) {
     let _ = app.emit("scheduler-status", status(app));
+    // 托盘菜单里的「下次提醒」时间跟随调度状态刷新。
+    crate::tray::refresh_menu(app);
 }
 
 pub fn start(app: &AppHandle) -> Result<(), String> {
@@ -69,12 +117,18 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         ));
     }
 
+    // 手动启动提醒视为取消「今天不再提醒」。
+    if let Ok(mut slot) = state.paused_until.lock() {
+        *slot = None;
+    }
+
     if state.scheduler.running.swap(true, Ordering::SeqCst) {
         emit_status(app);
         return Ok(());
     }
 
     let next = now + Duration::minutes(config.interval_minutes as i64);
+    state.scheduler.deferred_seconds.store(0, Ordering::SeqCst);
     *state
         .scheduler
         .next_at
@@ -82,6 +136,10 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         .map_err(|_| "调度状态已损坏".to_string())? = Some(next);
 
     let generation = state.scheduler.generation.fetch_add(1, Ordering::SeqCst) + 1;
+    crate::logger::log(
+        "info",
+        &format!("提醒已启动，下次 {}", next.format("%H:%M")),
+    );
     emit_status(app);
     spawn_loop(app.clone(), generation);
     Ok(())
@@ -95,12 +153,68 @@ pub fn stop(app: &AppHandle) {
     if let Ok(mut slot) = state.scheduler.next_at.lock() {
         *slot = None;
     }
+    state.scheduler.deferred_seconds.store(0, Ordering::SeqCst);
     if let Some(sender) = take_lock_sender(app) {
         let _ = sender.send(LockOutcome::Skipped);
     }
 
     lock::close(app);
+    crate::logger::log("info", "提醒已停止");
     emit_status(app);
+}
+
+/// 今天不再提醒：停止倒计时，并阻止监视循环在本日内自动恢复。
+pub fn pause_today(app: &AppHandle) -> Result<(), String> {
+    let now = Local::now();
+    let tomorrow = now
+        .date_naive()
+        .succ_opt()
+        .and_then(|date| date.and_hms_opt(0, 0, 0))
+        .and_then(|naive| Local.from_local_datetime(&naive).single())
+        .unwrap_or_else(|| now + Duration::days(1));
+
+    app.state::<AppState>()
+        .paused_until
+        .lock()
+        .map_err(|_| "暂停状态已损坏".to_string())?
+        .replace(tomorrow);
+
+    stop(app);
+    crate::logger::log("info", "今天不再提醒，将在次日零点恢复");
+    Ok(())
+}
+
+/// 当前是否处于「今天不再提醒」状态；暂停到期后自动清除标记。
+fn is_paused(app: &AppHandle, now: DateTime<Local>) -> bool {
+    let state = app.state::<AppState>();
+    let Ok(mut slot) = state.paused_until.lock() else {
+        return false;
+    };
+
+    match *slot {
+        Some(until) if now < until => true,
+        Some(_) => {
+            *slot = None;
+            false
+        }
+        None => false,
+    }
+}
+
+/// 本次休息的实际时长；开启递增休息后，连续跳过会逐步延长 1–3 分钟。
+fn break_duration_secs(app: &AppHandle, config: &AppConfig) -> u64 {
+    let base = config.lock_minutes.clamp(1, 30);
+    let extra = if config.progressive_break {
+        app.state::<AppState>()
+            .scheduler
+            .skip_streak
+            .load(Ordering::SeqCst)
+            .min(3)
+    } else {
+        0
+    };
+
+    ((base + extra) as u64) * 60
 }
 
 pub fn apply_config(app: &AppHandle, config: AppConfig) -> Result<AppConfig, String> {
@@ -196,6 +310,7 @@ pub fn skip(app: &AppHandle) -> Result<(), String> {
         .lock()
         .map_err(|_| "配置状态已损坏".to_string())?
         .clone();
+    state.scheduler.skip_streak.fetch_add(1, Ordering::SeqCst);
     schedule_next(app, &config, Local::now());
     Ok(())
 }
@@ -206,6 +321,65 @@ pub fn resolve_lock(app: &AppHandle, outcome: LockOutcome) {
     }
     lock::close(app);
     emit_status(app);
+}
+
+/// 立即开始一次休息，不等待下一个提醒周期。
+pub fn rest_now(app: &AppHandle) -> Result<(), String> {
+    if app.get_webview_window("lock").is_some() {
+        return Err("休息提醒已经打开了".to_string());
+    }
+
+    let config = current_config(app);
+    let duration_secs = config.lock_minutes.clamp(1, 30).saturating_mul(60) as u64;
+    let running = app
+        .state::<AppState>()
+        .scheduler
+        .running
+        .load(Ordering::SeqCst);
+
+    // 先把下一轮计划推到休息结束之后，避免休息期间再次触发提醒。
+    if running {
+        set_next(
+            app,
+            Local::now()
+                + Duration::seconds(duration_secs as i64)
+                + Duration::minutes(config.interval_minutes as i64),
+        );
+    }
+
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let outcome = run_lock(&handle, duration_secs, config.force_lock).await;
+        let still_running = handle
+            .state::<AppState>()
+            .scheduler
+            .running
+            .load(Ordering::SeqCst);
+
+        match outcome {
+            LockOutcome::Completed => {
+                record_activity(&handle);
+                if config.system_lock {
+                    lock_system();
+                }
+            }
+            LockOutcome::Snoozed(minutes) => {
+                if still_running {
+                    set_next(
+                        &handle,
+                        Local::now() + Duration::minutes(minutes.clamp(1, 120) as i64),
+                    );
+                }
+            }
+            LockOutcome::Skipped => {
+                if still_running {
+                    schedule_next(&handle, &config, Local::now());
+                }
+            }
+        }
+    });
+
+    Ok(())
 }
 
 pub fn on_lock_destroyed(app: &AppHandle) {
@@ -276,11 +450,15 @@ pub fn reset_today(app: &AppHandle) -> crate::stats::StatsSummary {
 }
 
 /// 监听系统休眠与锁屏：唤醒/解锁后重新开始计时；若开启自启动提醒则自动恢复运行。
+///
+/// 注意：即使提醒未运行也要持续跟踪锁屏状态。合盖前若在工作时段外，提醒会被停止；
+/// 开盖唤醒时系统往往还停留在锁屏界面，此时只有真正解锁的那一刻才能判断是否需要自动启动。
 pub fn spawn_resume_watcher(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let mut last_tick = Local::now();
         let mut system_locked = is_system_locked();
         let mut lock_known = true;
+        let mut in_work_window = current_config(&app).is_within_work_window(last_tick);
 
         loop {
             tokio::time::sleep(RESUME_WATCH_INTERVAL).await;
@@ -288,33 +466,62 @@ pub fn spawn_resume_watcher(app: AppHandle) {
             let gap = (now - last_tick).num_milliseconds();
             last_tick = now;
 
+            // 休眠唤醒：先把锁屏状态同步好。若唤醒时仍在锁屏，交给下面的解锁分支处理。
             if gap > RESUME_GAP_MS {
-                handle_resume(&app);
                 system_locked = is_system_locked();
                 lock_known = true;
+                handle_resume(&app, system_locked);
+                in_work_window = current_config(&app).is_within_work_window(now);
                 continue;
             }
 
-            // 离开工作时段后立即停止提醒，避免显示跨天的大倒计时。
+            let config = current_config(&app);
             let running = app
                 .state::<AppState>()
                 .scheduler
                 .running
                 .load(Ordering::SeqCst);
-            if !running {
-                // 提醒未运行时不检测锁屏，减少无谓开销。
+            let within = config.is_within_work_window(now);
+
+            // 「今天不再提醒」期间停止计时，也不自动恢复；到期后自动清除标记。
+            if is_paused(&app, now) {
+                if running {
+                    stop(&app);
+                }
                 lock_known = false;
                 continue;
             }
 
-            let config = current_config(&app);
-            if !config.is_within_work_window(now) {
-                stop(&app);
+            // 离开工作时段后立即停止提醒，避免显示跨天的大倒计时。
+            if !within {
+                if running {
+                    stop(&app);
+                }
                 lock_known = false;
+                in_work_window = false;
+                continue;
+            }
+
+            // 提醒未运行且未开启自启动时，无需检测锁屏，减少无谓开销。
+            if !running && !config.auto_start_reminders {
+                lock_known = false;
+                in_work_window = true;
                 continue;
             }
 
             let locked_now = is_system_locked();
+
+            // 进入工作时段且提醒未运行、当前已解锁时，自动开始倒计时。
+            if !in_work_window {
+                in_work_window = true;
+                if !locked_now && !running && config.auto_start_reminders {
+                    if let Err(error) = start(&app) {
+                        eprintln!("[scheduler] 进入工作时段后自动启动提醒失败: {error}");
+                    }
+                }
+            }
+
+            // 始终跟踪锁屏状态，尤其是提醒未运行时，否则解锁后无法自动启动。
             if !lock_known {
                 lock_known = true;
                 system_locked = locked_now;
@@ -330,7 +537,15 @@ pub fn spawn_resume_watcher(app: AppHandle) {
                 if app.get_webview_window("lock").is_some() {
                     resolve_lock(&app, LockOutcome::Skipped);
                 }
-            } else if running {
+                continue;
+            }
+
+            let running = app
+                .state::<AppState>()
+                .scheduler
+                .running
+                .load(Ordering::SeqCst);
+            if running {
                 restart_interval(&app, &config, now);
             } else if config.auto_start_reminders {
                 // 解锁后提醒未运行（例如休眠期间停止或此前未启动）时，自动开始倒计时。
@@ -342,9 +557,9 @@ pub fn spawn_resume_watcher(app: AppHandle) {
     });
 }
 
-fn handle_resume(app: &AppHandle) {
+fn handle_resume(app: &AppHandle, locked: bool) {
     // 锁屏期间不重新计时，等解锁时由监视循环统一恢复。
-    if is_system_locked() {
+    if locked {
         return;
     }
 
@@ -355,6 +570,11 @@ fn handle_resume(app: &AppHandle) {
         .running
         .load(Ordering::SeqCst);
     let now = Local::now();
+
+    // 暂停期间不自动恢复提醒。
+    if is_paused(app, now) {
+        return;
+    }
 
     // 非工作时段不启动提醒；若正在运行则直接停止。
     if !config.is_within_work_window(now) {
@@ -397,6 +617,9 @@ fn spawn_loop(app: AppHandle, generation: u64) {
 }
 
 async fn run_loop(app: AppHandle, generation: u64) {
+    // 记录已经预告过的目标时间，避免同一个提醒重复预告。
+    let mut pre_notified_for: Option<DateTime<Local>> = None;
+
     loop {
         let (running, current, next) = {
             let state = app.state::<AppState>();
@@ -414,8 +637,21 @@ async fn run_loop(app: AppHandle, generation: u64) {
             break;
         };
 
+        let config = current_config(&app);
+        let pre_seconds = config.pre_notice_seconds.min(60) as i64;
+        let pre_at = if pre_seconds > 0 {
+            Some(next - Duration::seconds(pre_seconds))
+        } else {
+            None
+        };
+
         let sleep_started = Local::now();
-        let wait_ms = (next - sleep_started)
+        // 有预告时先睡到预告时刻，正式提醒由下一轮循环处理。
+        let sleep_target = match pre_at {
+            Some(at) if pre_notified_for != Some(next) && sleep_started < at => at,
+            _ => next,
+        };
+        let wait_ms = (sleep_target - sleep_started)
             .num_milliseconds()
             .clamp(0, MAX_SLEEP_MS);
         tokio::time::sleep(StdDuration::from_millis((wait_ms + 50) as u64)).await;
@@ -449,6 +685,32 @@ async fn run_loop(app: AppHandle, generation: u64) {
         if latest_next != Some(next) {
             continue;
         }
+
+        // 提醒前的预告：只发一次，且仅在提醒仍然有效时发出。
+        if let Some(at) = pre_at {
+            if pre_notified_for != Some(next) && woke_at >= at && woke_at < next {
+                pre_notified_for = Some(next);
+                let cfg = current_config(&app);
+                if !is_system_locked()
+                    && !cfg.do_not_disturb.is_active(woke_at.time())
+                    && cfg.is_within_work_window(woke_at)
+                {
+                    let seconds = (next - woke_at).num_seconds().clamp(1, 60) as u32;
+                    if let Err(error) = app
+                        .notification()
+                        .builder()
+                        .title("⏰ 马上就该休息啦")
+                        .body(format!("{seconds} 秒后开始休息，先保存一下手上的工作吧。"))
+                        .show()
+                    {
+                        eprintln!("[scheduler] 发送预告通知失败: {error}");
+                    }
+                    let _ = app.emit("reminder-pre", PreNoticeEvent { seconds });
+                }
+                continue;
+            }
+        }
+
         if Local::now() < next {
             continue;
         }
@@ -486,6 +748,32 @@ async fn run_loop(app: AppHandle, generation: u64) {
             break;
         }
 
+        // 智能免打扰：全屏播放、演示或会议中先把提醒顺延，累计不超过 30 分钟。
+        if config.smart_dnd && is_busy_mode() {
+            let state = app.state::<AppState>();
+            let deferred = state.scheduler.deferred_seconds.load(Ordering::SeqCst);
+            if deferred < MAX_DEFER_SECS {
+                let extra = DEFER_STEP_SECS.min(MAX_DEFER_SECS - deferred);
+                state
+                    .scheduler
+                    .deferred_seconds
+                    .fetch_add(extra, Ordering::SeqCst);
+                set_next(&app, now + Duration::seconds(extra as i64));
+                let _ = app.emit(
+                    "reminder-postponed",
+                    ReminderPostponedEvent {
+                        minutes: (extra / 60).max(1) as u32,
+                    },
+                );
+                continue;
+            }
+        }
+        // 真正触发提醒后，顺延额度重新计算。
+        app.state::<AppState>()
+            .scheduler
+            .deferred_seconds
+            .store(0, Ordering::SeqCst);
+
         match config.notification_type {
             NotificationType::Desktop => {
                 record_activity(&app);
@@ -508,24 +796,36 @@ async fn run_loop(app: AppHandle, generation: u64) {
                 schedule_next(&app, &config, Local::now());
             }
             NotificationType::Lock => {
-                let duration = config.lock_minutes.clamp(1, 30).saturating_mul(60) as u64;
+                let duration = break_duration_secs(&app, &config);
                 let outcome = run_lock(&app, duration, config.force_lock).await;
 
                 match outcome {
                     LockOutcome::Completed => {
+                        // 完成一次休息后，递增休息的累计跳过清零。
+                        app.state::<AppState>()
+                            .scheduler
+                            .skip_streak
+                            .store(0, Ordering::SeqCst);
                         record_activity(&app);
+                        crate::logger::log("info", "完成一次休息");
                         if config.system_lock {
                             lock_system();
                         }
                         schedule_next(&app, &config, Local::now());
                     }
                     LockOutcome::Snoozed(minutes) => {
+                        crate::logger::log("info", &format!("稍后 {minutes} 分钟提醒"));
                         set_next(
                             &app,
                             Local::now() + Duration::minutes(minutes.clamp(1, 120) as i64),
                         );
                     }
                     LockOutcome::Skipped => {
+                        app.state::<AppState>()
+                            .scheduler
+                            .skip_streak
+                            .fetch_add(1, Ordering::SeqCst);
+                        crate::logger::log("info", "跳过本次休息");
                         schedule_next(&app, &config, Local::now());
                     }
                 }
@@ -537,13 +837,14 @@ async fn run_loop(app: AppHandle, generation: u64) {
 async fn run_lock(app: &AppHandle, duration_secs: u64, force_lock: bool) -> LockOutcome {
     let (sender, receiver) = tokio::sync::oneshot::channel();
 
-    store_lock_sender(app, sender);
-
+    // 先清理旧窗口再登记回执通道：销毁旧窗口会触发 on_lock_destroyed，
+    // 若此时通道已登记，会被误判为本次休息已被取消。
     if let Err(error) = lock::open(app, duration_secs, force_lock) {
         eprintln!("[scheduler] 打开锁屏失败: {error}");
         let _ = take_lock_sender(app);
         return LockOutcome::Skipped;
     }
+    store_lock_sender(app, sender);
 
     let result = tokio::time::timeout(StdDuration::from_secs(duration_secs + 5), receiver).await;
     let outcome = match result {
@@ -656,6 +957,29 @@ fn is_system_locked() -> bool {
 
 #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
 fn is_system_locked() -> bool {
+    false
+}
+
+/// 当前是否处于全屏应用、演示或会议等不方便打扰的状态。
+/// 使用 Windows 的通知状态查询，能覆盖全屏播放、投屏演示与专注模式。
+#[cfg(target_os = "windows")]
+fn is_busy_mode() -> bool {
+    use windows_sys::Win32::UI::Shell::{
+        SHQueryUserNotificationState, QUERY_USER_NOTIFICATION_STATE, QUNS_BUSY,
+        QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
+    };
+
+    let mut state: QUERY_USER_NOTIFICATION_STATE = 0;
+    let result = unsafe { SHQueryUserNotificationState(&mut state) };
+    result >= 0
+        && matches!(
+            state,
+            QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE
+        )
+}
+
+#[cfg(not(target_os = "windows"))]
+fn is_busy_mode() -> bool {
     false
 }
 

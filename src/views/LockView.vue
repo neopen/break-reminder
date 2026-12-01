@@ -1,14 +1,26 @@
 <script setup lang="ts">
+/*
+ * Copyright 2026 neopen (余一叶知秋尽)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     `https://www.apache.org/licenses/LICENSE-2.0`
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { getCurrentWindow } from '@tauri-apps/api/window'
 
 import alertAudioUrl from '../../assets/audio/alert.wav'
-import lockEyeBg from '../../assets/images/lock/lock-eye.jpg'
-import lockGazeBg from '../../assets/images/lock/lock-gaze.jpg'
-import lockNeckBg from '../../assets/images/lock/lock-neck.jpg'
-import lockStretchBg from '../../assets/images/lock/lock-stretch.jpg'
-import lockTwistBg from '../../assets/images/lock/lock-twist.jpg'
-import lockWalkBg from '../../assets/images/lock/lock-walk.jpg'
 
+import LockBackdrop from '@/components/product/LockBackdrop.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import {
@@ -27,36 +39,22 @@ const soundEnabled = ref(true)
 const remaining = ref(60)
 const total = ref(60)
 const finished = ref(false)
+// 多显示器时只有主屏窗口（label = lock）负责交互与播放声音。
+const isPrimary = ref(isPrimaryLockWindow())
 
 const { confirm } = useConfirm()
 
-/** 锁屏背景场景：远眺 / 伸懒腰 / 肩颈拉伸 / 眼保健操 / 走动 / 侧弯腰，每 10 秒淡入切换一次 */
-const LOCK_BACKGROUNDS = [lockGazeBg, lockStretchBg, lockNeckBg, lockEyeBg, lockWalkBg, lockTwistBg]
-const LOCK_BG_STORAGE_KEY = 'breakly:lock-bg-index'
 const LOCK_DEADLINE_KEY = 'breakly:lock-deadline'
 const LOCK_TOTAL_KEY = 'breakly:lock-total'
-const LOCK_BG_ROTATE_MS = 10_000
-const backgroundIndex = ref(0)
-const leftBackground = computed(
-  () => LOCK_BACKGROUNDS[(backgroundIndex.value + 1) % LOCK_BACKGROUNDS.length],
-)
-const rightBackground = computed(() => LOCK_BACKGROUNDS[backgroundIndex.value])
 
-function nextBackgroundIndex(): number {
-  try {
-    const stored = Number.parseInt(window.localStorage.getItem(LOCK_BG_STORAGE_KEY) ?? '0', 10)
-    const index = Number.isFinite(stored) && stored >= 0 ? stored : 0
-    window.localStorage.setItem(LOCK_BG_STORAGE_KEY, String((index + 1) % LOCK_BACKGROUNDS.length))
-    return index % LOCK_BACKGROUNDS.length
-  } catch {
-    return 0
-  }
-}
+// 音量与渐入时长由设置页控制，默认值与历史行为保持一致。
+const targetVolume = ref(0.7)
+const fadeMs = ref(2000)
 
 let tickTimer: number | undefined
 let toneTimer: number | undefined
 let deadlineTimer: number | undefined
-let backdropTimer: number | undefined
+let fadeTimer: number | undefined
 let audio: HTMLAudioElement | null = null
 
 const circumference = 2 * Math.PI * 120
@@ -79,15 +77,25 @@ function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
 
+/** 主屏窗口的标签固定为 lock，其余副屏为 lock-*。 */
+function isPrimaryLockWindow(): boolean {
+  if (!isDesktopRuntime()) return true
+  try {
+    return getCurrentWindow().label === 'lock'
+  } catch {
+    return true
+  }
+}
+
 function stopTimers(): void {
   if (tickTimer) window.clearInterval(tickTimer)
   if (toneTimer) window.clearInterval(toneTimer)
   if (deadlineTimer) window.clearTimeout(deadlineTimer)
-  if (backdropTimer) window.clearInterval(backdropTimer)
+  if (fadeTimer) window.clearInterval(fadeTimer)
   tickTimer = undefined
   toneTimer = undefined
   deadlineTimer = undefined
-  backdropTimer = undefined
+  fadeTimer = undefined
 }
 
 /** 通过 sessionStorage 记录倒计时截止时刻，页面意外重载后可以接着走。 */
@@ -149,12 +157,43 @@ async function playTone(): Promise<void> {
   }
 }
 
+/** 提示音按设置的音量与渐入时长由轻到响，避免突然大声吓到人。 */
+function startToneLoop(): void {
+  audio = new Audio(alertAudioUrl)
+  audio.preload = 'auto'
+
+  const duration = Math.max(0, fadeMs.value)
+  if (duration === 0) {
+    audio.volume = targetVolume.value
+  } else {
+    audio.volume = 0
+    const startedAt = Date.now()
+    fadeTimer = window.setInterval(() => {
+      if (!audio) return
+      const progress = Math.min(1, (Date.now() - startedAt) / duration)
+      audio.volume = targetVolume.value * progress
+      if (progress >= 1 && fadeTimer) {
+        window.clearInterval(fadeTimer)
+        fadeTimer = undefined
+      }
+    }, 50)
+  }
+
+  void playTone()
+  toneTimer = window.setInterval(() => {
+    void playTone()
+  }, 3000)
+}
+
 async function complete(): Promise<void> {
   if (finished.value) return
   finished.value = true
   stopTimers()
   clearDeadline()
   audio?.pause()
+
+  // 副屏只负责展示，由主屏统一结束本次休息。
+  if (!isPrimary.value) return
 
   try {
     await completeLock()
@@ -164,7 +203,7 @@ async function complete(): Promise<void> {
 }
 
 async function earlyEnd(): Promise<void> {
-  if (lockConfig.value.forceLock) return
+  if (!isPrimary.value || lockConfig.value.forceLock) return
 
   const confirmed = await confirm({
     title: '提前结束提醒',
@@ -183,7 +222,7 @@ async function earlyEnd(): Promise<void> {
 }
 
 async function snooze(): Promise<void> {
-  if (lockConfig.value.forceLock) return
+  if (!isPrimary.value || lockConfig.value.forceLock) return
 
   finished.value = true
   stopTimers()
@@ -198,7 +237,7 @@ async function snooze(): Promise<void> {
 }
 
 async function skip(): Promise<void> {
-  if (lockConfig.value.forceLock) return
+  if (!isPrimary.value || lockConfig.value.forceLock) return
 
   const confirmed = await confirm({
     title: '跳过本次提醒',
@@ -222,7 +261,6 @@ async function skip(): Promise<void> {
 }
 
 onMounted(async () => {
-  backgroundIndex.value = nextBackgroundIndex()
   window.addEventListener('contextmenu', blockContextMenu)
   window.addEventListener('keydown', blockRefreshShortcut, true)
 
@@ -235,6 +273,8 @@ onMounted(async () => {
     try {
       const config = await getConfig()
       soundEnabled.value = config.soundEnabled
+      targetVolume.value = Math.min(1, Math.max(0, config.soundVolume / 100))
+      fadeMs.value = config.soundFadeMs
     } catch (cause) {
       console.warn('[lock] 读取提醒设置失败', cause)
     }
@@ -246,14 +286,9 @@ onMounted(async () => {
     persistDeadline(total.value)
   }
 
-  if (soundEnabled.value) {
-    audio = new Audio(alertAudioUrl)
-    audio.preload = 'auto'
-    audio.volume = 0.7
-    void playTone()
-    toneTimer = window.setInterval(() => {
-      void playTone()
-    }, 3000)
+  // 只有主屏播放声音，避免多显示器时声音叠加。
+  if (soundEnabled.value && isPrimary.value) {
+    startToneLoop()
   }
 
   tickTimer = window.setInterval(() => {
@@ -266,10 +301,6 @@ onMounted(async () => {
   deadlineTimer = window.setTimeout(() => {
     void complete()
   }, remaining.value * 1000)
-
-  backdropTimer = window.setInterval(() => {
-    backgroundIndex.value = (backgroundIndex.value + 1) % LOCK_BACKGROUNDS.length
-  }, LOCK_BG_ROTATE_MS)
 })
 
 onBeforeUnmount(() => {
@@ -283,24 +314,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="lock-screen">
-    <div class="lock-backdrop lock-backdrop--left" aria-hidden="true">
-      <Transition name="lock-fade">
-        <div
-          :key="leftBackground"
-          class="lock-backdrop-art"
-          :style="{ backgroundImage: `url(${leftBackground})` }"
-        />
-      </Transition>
-    </div>
-    <div class="lock-backdrop lock-backdrop--right" aria-hidden="true">
-      <Transition name="lock-fade">
-        <div
-          :key="rightBackground"
-          class="lock-backdrop-art"
-          :style="{ backgroundImage: `url(${rightBackground})` }"
-        />
-      </Transition>
-    </div>
+    <LockBackdrop />
     <div class="lock-glow lock-glow--one" />
     <div class="lock-glow lock-glow--two" />
 
@@ -328,20 +342,22 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <button
-        type="button"
-        class="lock-primary"
-        :class="{ 'lock-primary--disabled': lockConfig.forceLock }"
-        :disabled="lockConfig.forceLock"
-        @click="earlyEnd"
-      >
-        {{ primaryLabel }}
-      </button>
+      <template v-if="isPrimary">
+        <button
+          type="button"
+          class="lock-primary"
+          :class="{ 'lock-primary--disabled': lockConfig.forceLock }"
+          :disabled="lockConfig.forceLock"
+          @click="earlyEnd"
+        >
+          {{ primaryLabel }}
+        </button>
 
-      <div v-if="!lockConfig.forceLock" class="lock-secondary">
-        <button type="button" @click="snooze">稍后 5 分钟</button>
-        <button type="button" @click="skip">跳过本次</button>
-      </div>
+        <div v-if="!lockConfig.forceLock" class="lock-secondary">
+          <button type="button" @click="snooze">稍后 5 分钟</button>
+          <button type="button" @click="skip">跳过本次</button>
+        </div>
+      </template>
 
       <div class="lock-suggestions">
         <span><i aria-hidden="true">🚶</i>走动一下</span>
@@ -351,9 +367,11 @@ onBeforeUnmount(() => {
 
       <p class="lock-hint">
         {{
-          lockConfig.forceLock
-            ? '强制锁屏中，键盘已锁定，请等待倒计时结束。'
-            : '鼠标仍可操作；音量键保持可用。'
+          !isPrimary
+            ? '请跟随主屏一起活动，休息结束后会自动关闭。'
+            : lockConfig.forceLock
+              ? '强制锁屏中，键盘已锁定，请等待倒计时结束。'
+              : '鼠标仍可操作；音量键保持可用。'
         }}
       </p>
     </section>

@@ -1,4 +1,20 @@
-use chrono::{DateTime, Duration, Local, NaiveDateTime, NaiveTime};
+/*
+ * Copyright 2026 neopen (余一叶知秋尽)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     `https://www.apache.org/licenses/LICENSE-2.0`
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+use chrono::{DateTime, Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -8,6 +24,9 @@ pub const MAX_INTERVAL_MINUTES: u32 = 300;
 pub const DEFAULT_LOCK_MINUTES: u32 = 5;
 pub const MIN_LOCK_MINUTES: u32 = 1;
 pub const MAX_LOCK_MINUTES: u32 = 30;
+pub const DEFAULT_PRE_NOTICE_SECONDS: u32 = 10;
+pub const MAX_PRE_NOTICE_SECONDS: u32 = 60;
+pub const MAX_SOUND_FADE_MS: u32 = 5000;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "camelCase")]
@@ -15,6 +34,16 @@ pub enum NotificationType {
     Desktop,
     #[default]
     Lock,
+}
+
+/// 界面主题；浅色与跟随系统在锁屏页仍保持深色。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "camelCase")]
+pub enum ThemeMode {
+    #[default]
+    Dark,
+    Light,
+    System,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -145,6 +174,20 @@ pub struct AppConfig {
     pub notification_type: NotificationType,
     /// 开机或休眠唤醒后自动开启提醒
     pub auto_start_reminders: bool,
+    /// 提醒前多少秒先发一条预告，0 表示关闭
+    pub pre_notice_seconds: u32,
+    /// 检测到全屏播放或会议时自动顺延提醒
+    pub smart_dnd: bool,
+    /// 允许提醒的星期，0 = 周一 … 6 = 周日
+    pub active_days: Vec<u8>,
+    /// 递增休息：连续跳过提醒时逐步延长下一次休息时长
+    pub progressive_break: bool,
+    /// 界面主题
+    pub theme: ThemeMode,
+    /// 提示音音量 0–100
+    pub sound_volume: u8,
+    /// 提示音渐入时长（毫秒），0 表示不渐入
+    pub sound_fade_ms: u32,
     pub do_not_disturb: DoNotDisturb,
     /// 保留旧版本或未来版本新增的未知字段，避免保存时丢失。
     #[serde(flatten)]
@@ -163,6 +206,13 @@ impl Default for AppConfig {
             sound_enabled: true,
             notification_type: NotificationType::Lock,
             auto_start_reminders: true,
+            pre_notice_seconds: DEFAULT_PRE_NOTICE_SECONDS,
+            smart_dnd: true,
+            active_days: (0..5).collect(),
+            progressive_break: true,
+            theme: ThemeMode::System,
+            sound_volume: 70,
+            sound_fade_ms: 2000,
             do_not_disturb: DoNotDisturb::default(),
             extra: Map::new(),
         }
@@ -175,7 +225,19 @@ impl AppConfig {
         self.end_time = normalize_hhmm(&self.end_time, "18:00");
         self.interval_minutes = normalize_interval(self.interval_minutes);
         self.lock_minutes = self.lock_minutes.clamp(MIN_LOCK_MINUTES, MAX_LOCK_MINUTES);
+        self.pre_notice_seconds = self.pre_notice_seconds.min(MAX_PRE_NOTICE_SECONDS);
+        self.sound_volume = self.sound_volume.min(100);
+        self.sound_fade_ms = self.sound_fade_ms.min(MAX_SOUND_FADE_MS);
         self.do_not_disturb.normalize();
+
+        // 星期过滤去重排序；全部取消时回退为每天提醒，避免永远不触发。
+        self.active_days.retain(|day| *day < 7);
+        self.active_days.sort_unstable();
+        self.active_days.dedup();
+        if self.active_days.is_empty() {
+            self.active_days = (0..7).collect();
+        }
+
         self
     }
 
@@ -202,7 +264,15 @@ impl AppConfig {
         let current = now.naive_local();
         self.work_windows(current)
             .iter()
+            // 跨天时段以开始时段的星期为准，例如周五 22:00–02:00 仍属于周五。
+            .filter(|window| self.is_active_day(window.start.date()))
             .any(|window| current >= window.start && current <= window.end)
+    }
+
+    /// 指定日期是否在允许提醒的星期内。
+    pub fn is_active_day(&self, date: NaiveDate) -> bool {
+        self.active_days
+            .contains(&(date.weekday().num_days_from_monday() as u8))
     }
 }
 
