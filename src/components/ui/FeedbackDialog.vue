@@ -71,36 +71,38 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <div v-if="open" class="feedback-backdrop" @click.self="close">
-    <div class="feedback" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
-      <button type="button" class="feedback__close" aria-label="关闭" @click="close">×</button>
-      <h3 id="feedback-title" class="feedback__title">功能反馈</h3>
-      <p class="feedback__hint">遇到问题或有新的想法？欢迎通过以下方式告诉我们。</p>
+  <Teleport to="body">
+    <div v-if="open" class="feedback-backdrop" @click.self="close">
+      <div class="feedback" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
+        <button type="button" class="feedback__close" aria-label="关闭" @click="close">×</button>
+        <h3 id="feedback-title" class="feedback__title">功能反馈</h3>
+        <p class="feedback__hint">遇到问题或有新的想法？欢迎通过以下方式告诉我们。</p>
 
-      <div class="feedback__options">
-        <button
-          ref="firstOptionRef"
-          type="button"
-          class="feedback__option"
-          @click="openOption(mailtoUrl)"
-        >
-          <span class="feedback__icon" aria-hidden="true">✉️</span>
-          <span class="feedback__body">
-            <span class="feedback__option-title">发送邮件</span>
-            <span class="feedback__option-desc">{{ FEEDBACK_EMAIL }}</span>
-          </span>
-        </button>
+        <div class="feedback__options">
+          <button
+            ref="firstOptionRef"
+            type="button"
+            class="feedback__option"
+            @click="openOption(mailtoUrl)"
+          >
+            <span class="feedback__icon" aria-hidden="true">✉️</span>
+            <span class="feedback__body">
+              <span class="feedback__option-title">发送邮件</span>
+              <span class="feedback__option-desc">{{ FEEDBACK_EMAIL }}</span>
+            </span>
+          </button>
 
-        <button type="button" class="feedback__option" @click="openOption(FEEDBACK_ISSUES_URL)">
-          <span class="feedback__icon" aria-hidden="true">💬</span>
-          <span class="feedback__body">
-            <span class="feedback__option-title">在线反馈</span>
-            <span class="feedback__option-desc">在 GitHub Issues 中提交问题</span>
-          </span>
-        </button>
+          <button type="button" class="feedback__option" @click="openOption(FEEDBACK_ISSUES_URL)">
+            <span class="feedback__icon" aria-hidden="true">💬</span>
+            <span class="feedback__body">
+              <span class="feedback__option-title">在线反馈</span>
+              <span class="feedback__option-desc">在 GitHub Issues 中提交问题</span>
+            </span>
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </Teleport>
 </template>
 
 <style scoped>

@@ -20,6 +20,8 @@ import { storeToRefs } from 'pinia'
 
 import AppButton from '@/components/AppButton.vue'
 import DndEditor from '@/components/product/DndEditor.vue'
+import DiagnosticsDialog from '@/components/product/DiagnosticsDialog.vue'
+import FeedbackDialog from '@/components/ui/FeedbackDialog.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import { useAppStore } from '@/stores/app'
@@ -32,6 +34,9 @@ const emit = defineEmits<{ (event: 'close'): void }>()
 const store = useAppStore()
 const { config, stats, autoLaunch, saving, saved } = storeToRefs(store)
 const { confirm } = useConfirm()
+
+const feedbackOpen = ref(false)
+const diagnosticsOpen = ref(false)
 
 const META: Record<ParameterKind, { icon: string; title: string; subtitle: string }> = {
   interval: { icon: '⏱', title: '提醒间隔', subtitle: '多久提醒你起来活动一次' },
@@ -594,6 +599,16 @@ async function resetToday(): Promise<void> {
               <AppButton variant="ghost" block @click="resetToday">重置今日统计</AppButton>
 
               <p class="hint">关闭窗口会隐藏到托盘；右键托盘图标可退出应用。</p>
+
+              <p class="field-label">帮助与反馈</p>
+              <div class="preset-row">
+                <button type="button" class="preset preset--wide" @click="feedbackOpen = true">
+                  功能反馈
+                </button>
+                <button type="button" class="preset preset--wide" @click="diagnosticsOpen = true">
+                  诊断信息
+                </button>
+              </div>
             </template>
           </div>
 
@@ -604,6 +619,9 @@ async function resetToday(): Promise<void> {
       </div>
     </Transition>
   </Teleport>
+
+  <FeedbackDialog v-model:open="feedbackOpen" />
+  <DiagnosticsDialog v-model:open="diagnosticsOpen" />
 </template>
 
 <style scoped>
