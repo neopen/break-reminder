@@ -37,7 +37,7 @@
     "licenseFile": "../LICENSE",
     "resources": ["../NOTICE", "../THIRD-PARTY-NOTICES-npm.txt", "../THIRD-PARTY-NOTICES-rust.md"],
     "homepage": "https://breakly.helpoke.com",
-    "copyright": "Copyright © 2026 neopen",
+    "copyright": "Copyright © 2026 neopen (余一叶知秋尽)",
     "shortDescription": "健康提醒与强制活动桌面应用",
     "longDescription": "定时提醒久坐用户起身活动，支持全屏提醒遮罩、全局键盘拦截、系统通知与自动更新。",
     "category": "HealthcareFitness",
