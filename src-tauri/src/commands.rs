@@ -232,11 +232,11 @@ pub fn get_lock_config(state: State<'_, AppState>) -> LockConfig {
 #[tauri::command]
 pub fn set_keyboard_blocking(enabled: bool) -> Result<(), String> {
     if enabled {
-        keyboard::start()
+        keyboard::start();
     } else {
         keyboard::stop();
-        Ok(())
     }
+    Ok(())
 }
 
 #[tauri::command]
