@@ -151,8 +151,17 @@ pub fn run() {
                 }
             }
             tauri::WindowEvent::Destroyed if window.label() == "lock" => {
-                keyboard::stop();
-                scheduler::on_lock_destroyed(window.app_handle());
+                let app = window.app_handle();
+                // 重新打开提醒时，旧窗口的销毁事件可能晚于新钩子启动。
+                // 只有确认没有仍存活的锁屏窗口后，才停止当前拦截。
+                let has_live_lock_window = app
+                    .webview_windows()
+                    .into_keys()
+                    .any(|label| lock::is_lock_label(&label));
+                if !has_live_lock_window {
+                    keyboard::stop();
+                }
+                scheduler::on_lock_destroyed(app);
             }
             _ => {}
         })

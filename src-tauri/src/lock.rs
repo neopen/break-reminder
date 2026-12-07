@@ -23,7 +23,7 @@ use crate::keyboard;
 use crate::state::{AppState, LockConfig};
 
 /// 锁屏窗口的标签：主屏为 `lock`，其余屏幕为 `lock-<序号>`。
-fn is_lock_label(label: &str) -> bool {
+pub(crate) fn is_lock_label(label: &str) -> bool {
     label == "lock" || label.starts_with("lock-")
 }
 
@@ -48,7 +48,8 @@ pub fn open(app: &AppHandle, duration_secs: u64, force_lock: bool) -> Result<(),
     destroy_windows(app);
     create_windows(app)?;
 
-    keyboard::start()?;
+    // 拦截失败时仍正常显示锁屏，不向用户暴露权限或兼容性提示。
+    keyboard::start();
 
     // 每 2 秒重新断言置顶与焦点，防止被其他窗口抢占。
     let handle = app.clone();
