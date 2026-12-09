@@ -282,6 +282,27 @@ pub fn snooze(app: &AppHandle, minutes: u32) -> Result<(), String> {
     Ok(())
 }
 
+/// 在现有倒计时基础上顺延，用于托盘「暂停 N 分钟」：
+/// 暂停期间剩余时间保持不变，恢复后从暂停前的余量继续倒数。
+pub fn pause_for(app: &AppHandle, minutes: u32) -> Result<(), String> {
+    let minutes = minutes.clamp(1, 120);
+    let state = app.state::<AppState>();
+    if !state.scheduler.running.load(Ordering::SeqCst) {
+        return Err("提醒尚未启动".to_string());
+    }
+
+    let now = Local::now();
+    let current = state
+        .scheduler
+        .next_at
+        .lock()
+        .ok()
+        .and_then(|slot| *slot)
+        .unwrap_or(now);
+    set_next(app, current.max(now) + Duration::minutes(minutes as i64));
+    Ok(())
+}
+
 pub fn skip(app: &AppHandle) -> Result<(), String> {
     let state = app.state::<AppState>();
     if !state.scheduler.running.load(Ordering::SeqCst) {
@@ -987,8 +1008,9 @@ fn is_system_locked() -> bool {
     false
 }
 
-/// 当前是否处于全屏应用、演示或会议等不方便打扰的状态。
-/// 使用 Windows 的通知状态查询，能覆盖全屏播放、投屏演示与专注模式。
+/// 当前是否处于全屏应用、演示、会议或摄像头/麦克风占用等不方便打扰的状态。
+/// 通知状态查询覆盖全屏播放、投屏演示与专注模式；能力访问记录用于识别
+/// 语音/视频会议这类不会改变通知状态的场景。
 #[cfg(target_os = "windows")]
 fn is_busy_mode() -> bool {
     use windows_sys::Win32::UI::Shell::{
@@ -998,14 +1020,529 @@ fn is_busy_mode() -> bool {
 
     let mut state: QUERY_USER_NOTIFICATION_STATE = 0;
     let result = unsafe { SHQueryUserNotificationState(&mut state) };
-    result >= 0
+    let notification_busy = result >= 0
         && matches!(
             state,
             QUNS_BUSY | QUNS_RUNNING_D3D_FULL_SCREEN | QUNS_PRESENTATION_MODE
-        )
+        );
+
+    notification_busy || capability_in_use("microphone") || capability_in_use("webcam")
 }
 
-#[cfg(not(target_os = "windows"))]
+/// 读取 Windows「隐私和安全性 → 麦克风/摄像头」的使用记录，判断是否有应用正在占用。
+/// 设备被占用时 `LastUsedTimeStart` 有值且 `LastUsedTimeStop` 为 0。
+#[cfg(target_os = "windows")]
+fn capability_in_use(category: &str) -> bool {
+    use windows_sys::Win32::Foundation::{ERROR_NO_MORE_ITEMS, ERROR_SUCCESS};
+    use windows_sys::Win32::System::Registry::{
+        RegCloseKey, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER,
+        KEY_READ,
+    };
+
+    const CONSENT_STORE: &str =
+        r"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore";
+    /// FILETIME 从 1601 年起以 100 纳秒计数，换算成 Unix 秒的偏移。
+    const FILETIME_UNIX_OFFSET_SECS: u64 = 11_644_473_600;
+    /// 超过这个时长的「占用」视为崩溃或关机残留的陈旧记录。
+    const STALE_AFTER_SECS: u64 = 12 * 60 * 60;
+
+    fn wide(text: &str) -> Vec<u16> {
+        text.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    unsafe fn read_qword(key: HKEY, name: &str) -> Option<u64> {
+        let name = wide(name);
+        let mut value = 0u64;
+        let mut size = std::mem::size_of::<u64>() as u32;
+        let mut kind = 0u32;
+        let status = RegQueryValueExW(
+            key,
+            name.as_ptr(),
+            std::ptr::null(),
+            &mut kind,
+            &mut value as *mut u64 as *mut u8,
+            &mut size,
+        );
+        (status == ERROR_SUCCESS && size as usize >= std::mem::size_of::<u64>()).then_some(value)
+    }
+
+    /// 该键是否记录了一次仍在进行的设备占用。
+    unsafe fn in_use(key: HKEY) -> bool {
+        let (Some(start), Some(stop)) = (
+            read_qword(key, "LastUsedTimeStart"),
+            read_qword(key, "LastUsedTimeStop"),
+        ) else {
+            return false;
+        };
+        if start == 0 || stop != 0 {
+            return false;
+        }
+
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_secs())
+            .unwrap_or(0);
+        let started_at = (start / 10_000_000).saturating_sub(FILETIME_UNIX_OFFSET_SECS);
+        started_at + STALE_AFTER_SECS >= now
+    }
+
+    /// 递归遍历 `ConsentStore\<category>` 下的应用记录。
+    unsafe fn scan(key: HKEY, depth: u32) -> bool {
+        if in_use(key) {
+            return true;
+        }
+        if depth == 0 {
+            return false;
+        }
+
+        let mut index = 0u32;
+        loop {
+            // 注册表键名上限为 255 个字符，256 个 u16 足够容纳并以空字符结尾。
+            let mut name = [0u16; 256];
+            let mut length = name.len() as u32;
+            let status = RegEnumKeyExW(
+                key,
+                index,
+                name.as_mut_ptr(),
+                &mut length,
+                std::ptr::null(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+            );
+            if status == ERROR_NO_MORE_ITEMS {
+                return false;
+            }
+            index += 1;
+            if status != ERROR_SUCCESS {
+                continue;
+            }
+
+            let mut child: HKEY = std::ptr::null_mut();
+            if RegOpenKeyExW(key, name.as_ptr(), 0, KEY_READ, &mut child) == ERROR_SUCCESS {
+                let found = scan(child, depth - 1);
+                RegCloseKey(child);
+                if found {
+                    return true;
+                }
+            }
+        }
+    }
+
+    let path = wide(&format!(r"{CONSENT_STORE}\{category}"));
+    let mut root: HKEY = std::ptr::null_mut();
+    unsafe {
+        if RegOpenKeyExW(HKEY_CURRENT_USER, path.as_ptr(), 0, KEY_READ, &mut root) != ERROR_SUCCESS
+        {
+            return false;
+        }
+        let active = scan(root, 3);
+        RegCloseKey(root);
+        active
+    }
+}
+
+/// macOS：麦克风或摄像头任一被占用即视为会议中。
+#[cfg(target_os = "macos")]
+fn is_busy_mode() -> bool {
+    microphone_in_use() || camera_in_use()
+}
+
+/// macOS：是否有进程正在采集麦克风。
+/// 优先使用进程级 `kAudioProcessPropertyIsRunningInput`（macOS 14+），
+/// 旧系统回退到「具备输入声道的设备正在运行」判断。
+#[cfg(target_os = "macos")]
+fn microphone_in_use() -> bool {
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    struct PropertyAddress {
+        selector: u32,
+        scope: u32,
+        element: u32,
+    }
+
+    #[link(name = "CoreAudio", kind = "framework")]
+    extern "C" {
+        fn AudioObjectGetPropertyDataSize(
+            object: u32,
+            address: *const PropertyAddress,
+            qualifier_size: u32,
+            qualifier: *const c_void,
+            size: *mut u32,
+        ) -> i32;
+        fn AudioObjectGetPropertyData(
+            object: u32,
+            address: *const PropertyAddress,
+            qualifier_size: u32,
+            qualifier: *const c_void,
+            size: *mut u32,
+            data: *mut c_void,
+        ) -> i32;
+    }
+
+    const SYSTEM_OBJECT: u32 = 1;
+    const DEVICES: u32 = u32::from_be_bytes(*b"dev#");
+    const PROCESS_LIST: u32 = u32::from_be_bytes(*b"prs#");
+    const PROCESS_RUNNING_INPUT: u32 = u32::from_be_bytes(*b"piri");
+    const STREAM_CONFIGURATION: u32 = u32::from_be_bytes(*b"slay");
+    const RUNNING_SOMEWHERE: u32 = u32::from_be_bytes(*b"gone");
+    const SCOPE_GLOBAL: u32 = u32::from_be_bytes(*b"glob");
+    const SCOPE_INPUT: u32 = u32::from_be_bytes(*b"inpt");
+    const ELEMENT_MAIN: u32 = 0;
+
+    fn property_size(object: u32, selector: u32, scope: u32) -> Option<u32> {
+        let address = PropertyAddress {
+            selector,
+            scope,
+            element: ELEMENT_MAIN,
+        };
+        let mut size = 0u32;
+        let status = unsafe {
+            AudioObjectGetPropertyDataSize(object, &address, 0, std::ptr::null(), &mut size)
+        };
+        (status == 0 && size >= std::mem::size_of::<u32>() as u32).then_some(size)
+    }
+
+    fn object_list(object: u32, selector: u32, scope: u32) -> Option<Vec<u32>> {
+        let size = property_size(object, selector, scope)?;
+        let mut values = vec![0u32; size as usize / 4];
+        let address = PropertyAddress {
+            selector,
+            scope,
+            element: ELEMENT_MAIN,
+        };
+        let mut written = size;
+        let status = unsafe {
+            AudioObjectGetPropertyData(
+                object,
+                &address,
+                0,
+                std::ptr::null(),
+                &mut written,
+                values.as_mut_ptr() as *mut c_void,
+            )
+        };
+        (status == 0).then_some(values)
+    }
+
+    fn u32_property(object: u32, selector: u32) -> Option<u32> {
+        let address = PropertyAddress {
+            selector,
+            scope: SCOPE_GLOBAL,
+            element: ELEMENT_MAIN,
+        };
+        let mut value = 0u32;
+        let mut size = std::mem::size_of::<u32>() as u32;
+        let status = unsafe {
+            AudioObjectGetPropertyData(
+                object,
+                &address,
+                0,
+                std::ptr::null(),
+                &mut size,
+                &mut value as *mut u32 as *mut c_void,
+            )
+        };
+        (status == 0).then_some(value)
+    }
+
+    /// 设备输入声道总数，0 表示纯输出设备。
+    fn input_channels(device: u32) -> u32 {
+        let Some(size) = property_size(device, STREAM_CONFIGURATION, SCOPE_INPUT) else {
+            return 0;
+        };
+        let mut buffers = vec![0u8; size as usize];
+        let address = PropertyAddress {
+            selector: STREAM_CONFIGURATION,
+            scope: SCOPE_INPUT,
+            element: ELEMENT_MAIN,
+        };
+        let mut written = size;
+        let status = unsafe {
+            AudioObjectGetPropertyData(
+                device,
+                &address,
+                0,
+                std::ptr::null(),
+                &mut written,
+                buffers.as_mut_ptr() as *mut c_void,
+            )
+        };
+        if status != 0 {
+            return 0;
+        }
+
+        let count = u32::from_ne_bytes(buffers[0..4].try_into().unwrap_or([0; 4])) as usize;
+        // AudioBufferList：4 字节缓冲区数量，随后每项 AudioBuffer 为
+        // { mNumberChannels: u32, mDataByteSize: u32, mData: *mut c_void }。
+        let stride: usize = if cfg!(target_pointer_width = "64") {
+            16
+        } else {
+            12
+        };
+        let mut channels = 0u32;
+        for index in 0..count {
+            let offset = 4 + index * stride;
+            if offset + 4 > buffers.len() {
+                break;
+            }
+            channels +=
+                u32::from_ne_bytes(buffers[offset..offset + 4].try_into().unwrap_or([0; 4]));
+        }
+        channels
+    }
+
+    // 进程级判断能区分「输入占用」与「输出播放」，避免蓝牙耳机放音乐被误判为开麦。
+    if let Some(processes) = object_list(SYSTEM_OBJECT, PROCESS_LIST, SCOPE_GLOBAL) {
+        let mut supported = false;
+        for process in processes {
+            match u32_property(process, PROCESS_RUNNING_INPUT) {
+                Some(1) => return true,
+                Some(_) => supported = true,
+                None => {}
+            }
+        }
+        if supported {
+            return false;
+        }
+        // 进程属性在旧系统上不可用，继续走设备级回退。
+    }
+
+    let Some(devices) = object_list(SYSTEM_OBJECT, DEVICES, SCOPE_GLOBAL) else {
+        return false;
+    };
+    devices.into_iter().any(|device| {
+        input_channels(device) > 0 && u32_property(device, RUNNING_SOMEWHERE) == Some(1)
+    })
+}
+
+/// macOS：任一摄像头被某个进程使用时视为摄像头占用。
+/// 通过 CoreMediaIO 查询 `kCMIODevicePropertyDeviceIsRunningSomewhere`，
+/// 并用流的媒体类型过滤掉音频设备，避免播放声音被误判为开摄像头。
+#[cfg(target_os = "macos")]
+fn camera_in_use() -> bool {
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    struct PropertyAddress {
+        selector: u32,
+        scope: u32,
+        element: u32,
+    }
+
+    #[link(name = "CoreMediaIO", kind = "framework")]
+    extern "C" {
+        fn CMIOObjectGetPropertyDataSize(
+            object: u32,
+            address: *const PropertyAddress,
+            qualifier_size: u32,
+            qualifier: *const c_void,
+            size: *mut u32,
+        ) -> i32;
+        fn CMIOObjectGetPropertyData(
+            object: u32,
+            address: *const PropertyAddress,
+            qualifier_size: u32,
+            qualifier: *const c_void,
+            data_size: u32,
+            size: *mut u32,
+            data: *mut c_void,
+        ) -> i32;
+    }
+
+    #[link(name = "CoreMedia", kind = "framework")]
+    extern "C" {
+        fn CMFormatDescriptionGetMediaType(description: *const c_void) -> u32;
+    }
+
+    const SYSTEM_OBJECT: u32 = 1;
+    const DEVICES: u32 = u32::from_be_bytes(*b"dev#");
+    const STREAMS: u32 = u32::from_be_bytes(*b"stm#");
+    const FORMAT_DESCRIPTION: u32 = u32::from_be_bytes(*b"pft ");
+    const RUNNING_SOMEWHERE: u32 = u32::from_be_bytes(*b"gone");
+    const VIDEO_MEDIA_TYPE: u32 = u32::from_be_bytes(*b"vide");
+    const SCOPE_GLOBAL: u32 = u32::from_be_bytes(*b"glob");
+    const ELEMENT_MAIN: u32 = 0;
+
+    fn property_size(object: u32, selector: u32) -> Option<u32> {
+        let address = PropertyAddress {
+            selector,
+            scope: SCOPE_GLOBAL,
+            element: ELEMENT_MAIN,
+        };
+        let mut size = 0u32;
+        let status = unsafe {
+            CMIOObjectGetPropertyDataSize(object, &address, 0, std::ptr::null(), &mut size)
+        };
+        (status == 0 && size >= std::mem::size_of::<u32>() as u32).then_some(size)
+    }
+
+    fn object_list(object: u32, selector: u32) -> Option<Vec<u32>> {
+        let size = property_size(object, selector)?;
+        let data_size = size;
+        let mut values = vec![0u32; data_size as usize / 4];
+        let address = PropertyAddress {
+            selector,
+            scope: SCOPE_GLOBAL,
+            element: ELEMENT_MAIN,
+        };
+        let mut written = data_size;
+        let status = unsafe {
+            CMIOObjectGetPropertyData(
+                object,
+                &address,
+                0,
+                std::ptr::null(),
+                data_size,
+                &mut written,
+                values.as_mut_ptr() as *mut c_void,
+            )
+        };
+        (status == 0).then_some(values)
+    }
+
+    fn running_somewhere(object: u32) -> bool {
+        let address = PropertyAddress {
+            selector: RUNNING_SOMEWHERE,
+            scope: SCOPE_GLOBAL,
+            element: ELEMENT_MAIN,
+        };
+        let mut running = 0u32;
+        let mut size = std::mem::size_of::<u32>() as u32;
+        let status = unsafe {
+            CMIOObjectGetPropertyData(
+                object,
+                &address,
+                0,
+                std::ptr::null(),
+                size,
+                &mut size,
+                &mut running as *mut u32 as *mut c_void,
+            )
+        };
+        status == 0 && running != 0
+    }
+
+    /// 流的媒体类型，读取失败返回 None。
+    fn media_type(stream: u32) -> Option<u32> {
+        let address = PropertyAddress {
+            selector: FORMAT_DESCRIPTION,
+            scope: SCOPE_GLOBAL,
+            element: ELEMENT_MAIN,
+        };
+        let mut description: *mut c_void = std::ptr::null_mut();
+        let mut size = std::mem::size_of::<*mut c_void>() as u32;
+        let status = unsafe {
+            CMIOObjectGetPropertyData(
+                stream,
+                &address,
+                0,
+                std::ptr::null(),
+                size,
+                &mut size,
+                &mut description as *mut *mut c_void as *mut c_void,
+            )
+        };
+        if status != 0 || description.is_null() {
+            return None;
+        }
+        Some(unsafe { CMFormatDescriptionGetMediaType(description) })
+    }
+
+    let Some(devices) = object_list(SYSTEM_OBJECT, DEVICES) else {
+        return false;
+    };
+    devices.into_iter().any(|device| {
+        let has_video_stream = object_list(device, STREAMS)
+            .unwrap_or_default()
+            .into_iter()
+            .any(|stream| media_type(stream) == Some(VIDEO_MEDIA_TYPE));
+        has_video_stream && running_somewhere(device)
+    })
+}
+
+/// Linux：麦克风或摄像头任一被占用即视为会议中。
+#[cfg(target_os = "linux")]
+fn is_busy_mode() -> bool {
+    microphone_in_use() || camera_in_use()
+}
+
+/// Linux：优先查询 PulseAudio/PipeWire 的录制流；不可用时回退到 ALSA 状态。
+#[cfg(target_os = "linux")]
+fn microphone_in_use() -> bool {
+    if let Ok(output) = std::process::Command::new("pactl")
+        .args(["list", "short", "source-outputs"])
+        .output()
+    {
+        if output.status.success() {
+            // pactl 可用时以录制流记录为准，避免 ALSA 被音频服务常驻占用导致误判。
+            return String::from_utf8_lossy(&output.stdout)
+                .lines()
+                .any(|line| !line.trim().is_empty());
+        }
+    }
+
+    let Ok(cards) = std::fs::read_dir("/proc/asound") else {
+        return false;
+    };
+    for card in cards.flatten() {
+        let Ok(pcms) = std::fs::read_dir(card.path()) else {
+            continue;
+        };
+        for pcm in pcms.flatten() {
+            let name = pcm.file_name();
+            let name = name.to_string_lossy();
+            // pcm0c 这类名称中末尾的 c 表示录音设备。
+            if !name.starts_with("pcm") || !name.ends_with('c') {
+                continue;
+            }
+            let Ok(substreams) = std::fs::read_dir(pcm.path()) else {
+                continue;
+            };
+            for substream in substreams.flatten() {
+                let Ok(status) = std::fs::read_to_string(substream.path().join("status")) else {
+                    continue;
+                };
+                if status.lines().any(|line| line.trim() == "state: RUNNING") {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+/// Linux：任一进程持有 /dev/video* 即视为摄像头被占用。
+#[cfg(target_os = "linux")]
+fn camera_in_use() -> bool {
+    let Ok(processes) = std::fs::read_dir("/proc") else {
+        return false;
+    };
+    for process in processes.flatten() {
+        if process
+            .file_name()
+            .to_string_lossy()
+            .parse::<u32>()
+            .is_err()
+        {
+            continue;
+        }
+        let Ok(fds) = std::fs::read_dir(process.path().join("fd")) else {
+            continue;
+        };
+        for fd in fds.flatten() {
+            if let Ok(target) = std::fs::read_link(fd.path()) {
+                if target.to_string_lossy().starts_with("/dev/video") {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
 fn is_busy_mode() -> bool {
     false
 }

@@ -560,7 +560,7 @@ async function resetToday(): Promise<void> {
               <ToggleSwitch
                 :model-value="config.smartDnd"
                 label="智能免打扰"
-                description="检测到全屏播放或会议中，自动顺延 5 分钟提醒（最多 30 分钟）"
+                description="检测到全屏播放、会议或摄像头/麦克风被占用时，自动顺延 5 分钟提醒（最多 30 分钟）"
                 @update:model-value="onToggle('smartDnd', $event)"
               />
 
