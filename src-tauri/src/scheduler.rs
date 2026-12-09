@@ -155,7 +155,7 @@ pub fn stop(app: &AppHandle) {
     }
     state.scheduler.deferred_seconds.store(0, Ordering::SeqCst);
     if let Some(sender) = take_lock_sender(app) {
-        let _ = sender.send(LockOutcome::Skipped);
+        let _ = sender.send(LockOutcome::Cancelled);
     }
 
     lock::close(app);
@@ -299,7 +299,7 @@ pub fn skip(app: &AppHandle) -> Result<(), String> {
         }
 
         if let Some(sender) = take_lock_sender(app) {
-            let _ = sender.send(LockOutcome::Skipped);
+            let _ = sender.send(LockOutcome::SkipRequested);
         }
         lock::close(app);
         return Ok(());
@@ -358,6 +358,10 @@ pub fn rest_now(app: &AppHandle) -> Result<(), String> {
 
         match outcome {
             LockOutcome::Completed => {
+                app.state::<AppState>()
+                    .scheduler
+                    .skip_streak
+                    .store(0, Ordering::SeqCst);
                 record_activity(&handle);
                 if config.system_lock {
                     lock_system();
@@ -371,7 +375,16 @@ pub fn rest_now(app: &AppHandle) -> Result<(), String> {
                     );
                 }
             }
-            LockOutcome::Skipped => {
+            LockOutcome::SkipRequested => {
+                app.state::<AppState>()
+                    .scheduler
+                    .skip_streak
+                    .fetch_add(1, Ordering::SeqCst);
+                if still_running {
+                    schedule_next(&handle, &config, Local::now());
+                }
+            }
+            LockOutcome::Cancelled => {
                 if still_running {
                     schedule_next(&handle, &config, Local::now());
                 }
@@ -384,7 +397,7 @@ pub fn rest_now(app: &AppHandle) -> Result<(), String> {
 
 pub fn on_lock_destroyed(app: &AppHandle) {
     if let Some(sender) = take_lock_sender(app) {
-        let _ = sender.send(LockOutcome::Skipped);
+        let _ = sender.send(LockOutcome::Cancelled);
     }
 }
 
@@ -829,13 +842,27 @@ async fn run_loop(app: AppHandle, generation: u64) {
                             Local::now() + Duration::minutes(minutes.clamp(1, 120) as i64),
                         );
                     }
-                    LockOutcome::Skipped => {
+                    LockOutcome::SkipRequested => {
                         app.state::<AppState>()
                             .scheduler
                             .skip_streak
                             .fetch_add(1, Ordering::SeqCst);
                         crate::logger::log("info", "跳过本次休息");
                         schedule_next(&app, &config, Local::now());
+                    }
+                    LockOutcome::Cancelled => {
+                        // 休眠唤醒、系统锁屏、窗口销毁等被动中断：重新计时，但
+                        // 不计入递增休息，避免非用户主动跳过也延长下次休息。
+                        let running = app
+                            .state::<AppState>()
+                            .scheduler
+                            .running
+                            .load(Ordering::SeqCst);
+                        if running {
+                            schedule_next(&app, &config, Local::now());
+                        } else {
+                            break;
+                        }
                     }
                 }
             }
@@ -851,7 +878,7 @@ async fn run_lock(app: &AppHandle, duration_secs: u64, force_lock: bool) -> Lock
     if let Err(error) = lock::open(app, duration_secs, force_lock) {
         eprintln!("[scheduler] 打开锁屏失败: {error}");
         let _ = take_lock_sender(app);
-        return LockOutcome::Skipped;
+        return LockOutcome::Cancelled;
     }
     store_lock_sender(app, sender);
 

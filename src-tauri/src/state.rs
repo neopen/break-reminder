@@ -45,7 +45,10 @@ impl Default for LockConfig {
 pub enum LockOutcome {
     Completed,
     Snoozed(u32),
-    Skipped,
+    /// 用户主动点击「跳过本次」，计入递增休息。
+    SkipRequested,
+    /// 被动取消：窗口销毁、系统锁屏、停止提醒等，不计入递增休息。
+    Cancelled,
 }
 
 #[derive(Default)]
