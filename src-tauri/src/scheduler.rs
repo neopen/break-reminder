@@ -566,11 +566,15 @@ pub fn spawn_resume_watcher(app: AppHandle) {
             }
             system_locked = locked_now;
 
-            // 锁屏状态变化：锁屏时收起应用内锁屏并暂停计时，解锁后重新开始完整间隔。
+            // 系统锁屏不干预应用内提醒：弹窗与倒计时保持运行，
+            // 只有倒计时自然结束才记录打卡并释放窗口。
             if locked_now {
-                if app.get_webview_window("lock").is_some() {
-                    resolve_lock(&app, LockOutcome::Cancelled);
-                }
+                continue;
+            }
+
+            // 应用内提醒仍在倒计时时，不覆盖进行中的计划，
+            // 由本次休息结束后自行安排下一轮。
+            if app.get_webview_window("lock").is_some() {
                 continue;
             }
 
@@ -594,6 +598,11 @@ pub fn spawn_resume_watcher(app: AppHandle) {
 fn handle_resume(app: &AppHandle, locked: bool) {
     // 锁屏期间不重新计时，等解锁时由监视循环统一恢复。
     if locked {
+        return;
+    }
+
+    // 应用内提醒仍在倒计时时保持原计划，结束后再安排下一轮。
+    if app.get_webview_window("lock").is_some() {
         return;
     }
 
