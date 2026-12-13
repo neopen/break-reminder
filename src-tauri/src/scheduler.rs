@@ -358,7 +358,8 @@ pub fn rest_now(app: &AppHandle) -> Result<(), String> {
 
         match outcome {
             LockOutcome::Completed => {
-                app.state::<AppState>()
+                handle
+                    .state::<AppState>()
                     .scheduler
                     .skip_streak
                     .store(0, Ordering::SeqCst);
@@ -376,7 +377,8 @@ pub fn rest_now(app: &AppHandle) -> Result<(), String> {
                 }
             }
             LockOutcome::SkipRequested => {
-                app.state::<AppState>()
+                handle
+                    .state::<AppState>()
                     .scheduler
                     .skip_streak
                     .fetch_add(1, Ordering::SeqCst);
