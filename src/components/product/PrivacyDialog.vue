@@ -27,7 +27,7 @@ const emit = defineEmits<{ (event: 'update:open', value: boolean): void }>()
 const { show } = useToast()
 
 const EFFECTIVE_DATE = '2026-11-21'
-const CONTACT_EMAIL = 'helpenx@gmail.com'
+const CONTACT_EMAIL = 'neopen.dev@gmail.com'
 
 async function openContact(): Promise<void> {
   try {
