@@ -282,6 +282,27 @@ pub fn snooze(app: &AppHandle, minutes: u32) -> Result<(), String> {
     Ok(())
 }
 
+/// 在现有倒计时基础上顺延，用于托盘「暂停 N 分钟」：
+/// 暂停期间剩余时间保持不变，恢复后从暂停前的余量继续倒数。
+pub fn pause_for(app: &AppHandle, minutes: u32) -> Result<(), String> {
+    let minutes = minutes.clamp(1, 120);
+    let state = app.state::<AppState>();
+    if !state.scheduler.running.load(Ordering::SeqCst) {
+        return Err("提醒尚未启动".to_string());
+    }
+
+    let now = Local::now();
+    let current = state
+        .scheduler
+        .next_at
+        .lock()
+        .ok()
+        .and_then(|slot| *slot)
+        .unwrap_or(now);
+    set_next(app, current.max(now) + Duration::minutes(minutes as i64));
+    Ok(())
+}
+
 pub fn skip(app: &AppHandle) -> Result<(), String> {
     let state = app.state::<AppState>();
     if !state.scheduler.running.load(Ordering::SeqCst) {
