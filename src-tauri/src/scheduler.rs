@@ -325,9 +325,11 @@ pub fn pause_for(app: &AppHandle, minutes: u32) -> Result<(), String> {
 /// 清除「暂停 N 分钟」窗口，避免旧的暂停窗口影响后续操作。
 fn clear_pause_hold(app: &AppHandle) {
     let state = app.state::<AppState>();
-    if let Ok(mut hold) = state.scheduler.pause_hold_until.lock() {
-        *hold = None;
-    }
+    let _ = state
+        .scheduler
+        .pause_hold_until
+        .lock()
+        .map(|mut hold| *hold = None);
 }
 
 pub fn skip(app: &AppHandle) -> Result<(), String> {
