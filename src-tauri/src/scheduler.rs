@@ -260,6 +260,7 @@ pub fn snooze(app: &AppHandle, minutes: u32) -> Result<(), String> {
     if !state.scheduler.running.load(Ordering::SeqCst) {
         return Err("提醒尚未启动".to_string());
     }
+    clear_pause_hold(app);
 
     if app.get_webview_window("lock").is_some() {
         let force = state
@@ -284,14 +285,32 @@ pub fn snooze(app: &AppHandle, minutes: u32) -> Result<(), String> {
 
 /// 在现有倒计时基础上顺延，用于托盘「暂停 N 分钟」：
 /// 暂停期间剩余时间保持不变，恢复后从暂停前的余量继续倒数。
+/// 暂停窗口内重复点击不叠加，始终只按一次顺延。
 pub fn pause_for(app: &AppHandle, minutes: u32) -> Result<(), String> {
     let minutes = minutes.clamp(1, 120);
     let state = app.state::<AppState>();
     if !state.scheduler.running.load(Ordering::SeqCst) {
         return Err("提醒尚未启动".to_string());
     }
+    if app.get_webview_window("lock").is_some() {
+        return Ok(());
+    }
 
     let now = Local::now();
+    {
+        let mut hold = state
+            .scheduler
+            .pause_hold_until
+            .lock()
+            .map_err(|_| "调度状态已损坏".to_string())?;
+        if let Some(until) = *hold {
+            if now < until {
+                return Ok(());
+            }
+        }
+        *hold = Some(now + Duration::minutes(minutes as i64));
+    }
+
     let current = state
         .scheduler
         .next_at
@@ -303,11 +322,20 @@ pub fn pause_for(app: &AppHandle, minutes: u32) -> Result<(), String> {
     Ok(())
 }
 
+/// 清除「暂停 N 分钟」窗口，避免旧的暂停窗口影响后续操作。
+fn clear_pause_hold(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if let Ok(mut hold) = state.scheduler.pause_hold_until.lock() {
+        *hold = None;
+    }
+}
+
 pub fn skip(app: &AppHandle) -> Result<(), String> {
     let state = app.state::<AppState>();
     if !state.scheduler.running.load(Ordering::SeqCst) {
         return Err("提醒尚未启动".to_string());
     }
+    clear_pause_hold(app);
 
     if app.get_webview_window("lock").is_some() {
         let force = state
@@ -641,6 +669,7 @@ fn handle_resume(app: &AppHandle, locked: bool) {
 
 /// 从当前时刻重新开始一个完整间隔。
 fn restart_interval(app: &AppHandle, config: &AppConfig, from: DateTime<Local>) {
+    clear_pause_hold(app);
     set_next(
         app,
         from + Duration::minutes(config.interval_minutes as i64),
