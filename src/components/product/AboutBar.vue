@@ -21,6 +21,7 @@ import { getVersion } from '@tauri-apps/api/app'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { check, type Update } from '@tauri-apps/plugin-updater'
 
+import GuideDialog from '@/components/product/GuideDialog.vue'
 import PrivacyDialog from '@/components/product/PrivacyDialog.vue'
 import TermsDialog from '@/components/product/TermsDialog.vue'
 import { useToast } from '@/composables/useToast'
@@ -35,6 +36,7 @@ const installing = ref(false)
 const available = ref<{ version: string } | null>(null)
 const privacyOpen = ref(false)
 const termsOpen = ref(false)
+const guideOpen = ref(false)
 
 let pendingUpdate: Update | null = null
 
@@ -114,9 +116,11 @@ async function installUpdate(): Promise<void> {
         在线工具
       </button>
       <span class="about-bar__sep" aria-hidden="true">·</span>
-      <button type="button" class="about-bar__link" @click="privacyOpen = true">隐私政策</button>
+      <button type="button" class="about-bar__link" @click="privacyOpen = true">隐私承诺</button>
       <span class="about-bar__sep" aria-hidden="true">·</span>
       <button type="button" class="about-bar__link" @click="termsOpen = true">服务条款</button>
+      <span class="about-bar__sep" aria-hidden="true">·</span>
+      <button type="button" class="about-bar__link" @click="guideOpen = true">使用说明</button>
     </div>
 
     <div class="about-bar__right">
@@ -148,6 +152,7 @@ async function installUpdate(): Promise<void> {
 
   <PrivacyDialog v-model:open="privacyOpen" />
   <TermsDialog v-model:open="termsOpen" />
+  <GuideDialog v-model:open="guideOpen" />
 </template>
 
 <style scoped>
