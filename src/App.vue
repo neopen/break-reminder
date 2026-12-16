@@ -36,6 +36,9 @@ import { openExternalLink } from '@/utils/openExternal'
 /** 产品官网地址，与 package.json / tauri.conf.json 的 homepage 保持一致。 */
 const OFFICIAL_SITE = 'https://breakly.helpoke.com'
 
+/** 桌面版下载地址，指向 GitHub 最新稳定发布。 */
+const DOWNLOAD_URL = 'https://github.com/neopen/break-reminder/releases/latest'
+
 const store = useAppStore()
 const { scheduler, stats, statusLabel } = storeToRefs(store)
 const { show } = useToast()
@@ -116,6 +119,16 @@ onMounted(() => {
             <span>连续</span>
             <strong>{{ stats.continuousDays }}<small>天</small></strong>
           </button>
+          <a
+            v-if="!store.desktop"
+            class="topbar__cta"
+            :href="DOWNLOAD_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="免费下载桌面版（Windows / macOS / Linux）"
+          >
+            免费下载<span class="topbar__cta-benefit">，拒绝久坐</span>
+          </a>
           <button
             type="button"
             class="gear"
@@ -339,6 +352,36 @@ onMounted(() => {
   gap: 6px;
 }
 
+/* 官网首屏右上角主按钮：仅在浏览器（官网）模式显示 */
+.topbar__cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: #101426;
+  text-decoration: none;
+  background: linear-gradient(135deg, #a78bfa 0%, #38bdf8 100%);
+  border-radius: var(--hc-radius-pill);
+  box-shadow: 0 4px 14px rgba(124, 92, 255, 0.35);
+  transition:
+    transform var(--hc-duration-fast) var(--hc-ease),
+    box-shadow var(--hc-duration-fast) var(--hc-ease);
+}
+
+.topbar__cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(124, 92, 255, 0.45);
+}
+
+.topbar__cta:focus-visible {
+  outline: 2px solid rgba(167, 139, 250, 0.9);
+  outline-offset: 2px;
+}
+
 .metric {
   display: flex;
   align-items: baseline;
@@ -402,6 +445,18 @@ onMounted(() => {
 
   .topbar {
     flex-wrap: wrap;
+  }
+
+  .topbar__cta {
+    padding: 5px 10px;
+    font-size: 10px;
+  }
+}
+
+/* 超窄屏只保留动词，避免挤压统计数字 */
+@media (max-width: 420px) {
+  .topbar__cta-benefit {
+    display: none;
   }
 }
 </style>
