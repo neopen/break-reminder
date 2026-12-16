@@ -247,47 +247,38 @@ body.lock-active {
     padding-top: 4px;
 }
 
-/* 首屏右上角主按钮：白底高对比，文案「动词 + 利益点」 */
-.download-btn {
-    display: inline-flex;
+/* 下载链接样式 */
+.download-link {
+    display: flex;
     align-items: center;
     gap: 6px;
-    background: #ffffff;
-    padding: 9px 18px;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 6px 14px;
     border-radius: 40px;
     text-decoration: none;
-    color: #5b46c9;
-    font-size: 14px;
-    font-weight: 700;
-    line-height: 1.2;
-    letter-spacing: 0.01em;
+    color: white;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.2s;
+    backdrop-filter: blur(4px);
     white-space: nowrap;
-    box-shadow: 0 6px 16px rgba(38, 22, 96, 0.28);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.download-btn:hover {
-    background: #ffffff;
-    transform: translateY(-1px);
-    box-shadow: 0 9px 22px rgba(38, 22, 96, 0.34);
+.download-link:hover {
+    background: rgba(255, 255, 255, 0.25);
+    transform: scale(1.02);
 }
 
-.download-btn:active {
-    transform: translateY(0) scale(0.99);
+.download-link:active {
+    transform: scale(0.98);
 }
 
-.download-btn:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.9);
-    outline-offset: 3px;
-}
-
-.download-btn__icon {
+.download-link .download-icon {
     font-size: 14px;
 }
 
-.download-btn__text {
-    display: inline-flex;
-    align-items: baseline;
+.download-link .download-text {
+    font-size: 13px;
 }
 
 /* 移动端适配 */
@@ -304,19 +295,15 @@ body.lock-active {
         font-size: 11px;
     }
     
-    .download-btn {
-        padding: 7px 12px;
-        font-size: 12px;
+    .download-link {
+        padding: 4px 10px;
     }
-
-    .download-btn__icon {
-        font-size: 12px;
+    
+    .download-link .download-text {
+        font-size: 11px;
     }
-}
-
-/* 超窄屏只保留动词，避免与标题挤压 */
-@media (max-width: 380px) {
-    .download-btn__benefit {
-        display: none;
+    
+    .download-link .download-icon {
+        font-size: 12px;
     }
 }
