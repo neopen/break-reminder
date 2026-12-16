@@ -142,12 +142,12 @@
 │  ├─ email: anthonyfu117@hotmail.com
 │  ├─ path: /home/runner/work/break-reminder/break-reminder/node_modules/birpc
 │  └─ licenseFile: /home/runner/work/break-reminder/break-reminder/node_modules/birpc/LICENSE
-├─ breakly@1.3.0
+├─ breakly@1.4.0
 │  ├─ licenses: UNLICENSED
 │  ├─ private: true
 │  ├─ repository: https://github.com/neopen/break-reminder
 │  ├─ publisher: neopen
-│  ├─ email: helpenx+clock@gmail.com
+│  ├─ email: neopen.dev@gmail.com
 │  ├─ url: https://github.com/neopen
 │  ├─ path: /home/runner/work/break-reminder/break-reminder
 │  ├─ licenseFile: /home/runner/work/break-reminder/break-reminder/LICENSE
