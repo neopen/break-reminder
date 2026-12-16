@@ -27,11 +27,18 @@ import StatusPill from '@/components/StatusPill.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import ParameterSheet from '@/components/ui/ParameterSheet.vue'
 import ToastHost from '@/components/ui/ToastHost.vue'
+import { useToast } from '@/composables/useToast'
 import { useAppStore } from '@/stores/app'
 import type { ParameterKind } from '@/types/ui'
+import { describeError } from '@/utils/error'
+import { openExternalLink } from '@/utils/openExternal'
+
+/** 产品官网地址，与 package.json / tauri.conf.json 的 homepage 保持一致。 */
+const OFFICIAL_SITE = 'https://breakly.helpoke.com'
 
 const store = useAppStore()
 const { scheduler, stats, statusLabel } = storeToRefs(store)
+const { show } = useToast()
 
 const activeSheet = ref<ParameterKind | null>(null)
 const todayStatsOpen = ref(false)
@@ -39,6 +46,15 @@ const streakOpen = ref(false)
 
 function openSheet(kind: ParameterKind): void {
   activeSheet.value = kind
+}
+
+/** 点击左上角图标进入官网。 */
+async function openOfficialSite(): Promise<void> {
+  try {
+    await openExternalLink(OFFICIAL_SITE)
+  } catch (cause) {
+    show(`打开链接失败：${describeError(cause)}`, 'danger')
+  }
 }
 
 onMounted(() => {
@@ -57,7 +73,15 @@ onMounted(() => {
     <div class="app-content">
       <header class="topbar">
         <div class="topbar__brand">
-          <BrandLogo />
+          <button
+            type="button"
+            class="topbar__logo"
+            title="访问官网"
+            aria-label="访问官网 breakly.helpoke.com"
+            @click="openOfficialSite"
+          >
+            <BrandLogo />
+          </button>
           <span class="topbar__name">
             别坐了
             <span class="topbar__name-en">Breakly</span>
@@ -243,6 +267,25 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.topbar__logo {
+  display: inline-flex;
+  padding: 0;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  cursor: pointer;
+  transition: opacity 160ms ease;
+}
+
+.topbar__logo:hover {
+  opacity: 0.82;
+}
+
+.topbar__logo:focus-visible {
+  outline: 2px solid rgba(139, 124, 255, 0.85);
+  outline-offset: 2px;
 }
 
 .topbar__name {
