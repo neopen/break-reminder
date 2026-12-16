@@ -21,24 +21,45 @@ import { storeToRefs } from 'pinia'
 import BrandLogo from '@/components/BrandLogo.vue'
 import AboutBar from '@/components/product/AboutBar.vue'
 import MainOrb from '@/components/product/MainOrb.vue'
+import ShareDialog from '@/components/product/ShareDialog.vue'
 import StreakCalendarDialog from '@/components/product/StreakCalendarDialog.vue'
 import TodayStatsDialog from '@/components/product/TodayStatsDialog.vue'
 import StatusPill from '@/components/StatusPill.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import ParameterSheet from '@/components/ui/ParameterSheet.vue'
 import ToastHost from '@/components/ui/ToastHost.vue'
+import { useToast } from '@/composables/useToast'
 import { useAppStore } from '@/stores/app'
 import type { ParameterKind } from '@/types/ui'
+import { describeError } from '@/utils/error'
+import { openExternalLink } from '@/utils/openExternal'
+
+/** 产品官网地址，与 package.json / tauri.conf.json 的 homepage 保持一致。 */
+const OFFICIAL_SITE = 'https://breakly.helpoke.com'
+
+/** 桌面版下载地址，指向 GitHub 最新稳定发布。 */
+const DOWNLOAD_URL = 'https://github.com/neopen/break-reminder/releases/latest'
 
 const store = useAppStore()
 const { scheduler, stats, statusLabel } = storeToRefs(store)
+const { show } = useToast()
 
 const activeSheet = ref<ParameterKind | null>(null)
 const todayStatsOpen = ref(false)
 const streakOpen = ref(false)
+const shareOpen = ref(false)
 
 function openSheet(kind: ParameterKind): void {
   activeSheet.value = kind
+}
+
+/** 点击左上角图标进入官网。 */
+async function openOfficialSite(): Promise<void> {
+  try {
+    await openExternalLink(OFFICIAL_SITE)
+  } catch (cause) {
+    show(`打开链接失败：${describeError(cause)}`, 'danger')
+  }
 }
 
 onMounted(() => {
@@ -57,7 +78,15 @@ onMounted(() => {
     <div class="app-content">
       <header class="topbar">
         <div class="topbar__brand">
-          <BrandLogo />
+          <button
+            type="button"
+            class="topbar__logo"
+            title="访问官网"
+            aria-label="访问官网 breakly.helpoke.com"
+            @click="openOfficialSite"
+          >
+            <BrandLogo />
+          </button>
           <span class="topbar__name">
             别坐了
             <span class="topbar__name-en">Breakly</span>
@@ -91,6 +120,40 @@ onMounted(() => {
           <button type="button" class="metric" title="查看打卡日历" @click="streakOpen = true">
             <span>连续</span>
             <strong>{{ stats.continuousDays }}<small>天</small></strong>
+          </button>
+          <a
+            v-if="!store.desktop"
+            class="topbar__cta"
+            :href="DOWNLOAD_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="免费下载桌面版（Windows / macOS / Linux）"
+          >
+            免费下载<span class="topbar__cta-benefit">，拒绝久坐</span>
+          </a>
+          <button
+            type="button"
+            class="share"
+            aria-label="分享给同事"
+            title="分享给同事"
+            @click="shareOpen = true"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="18" cy="5" r="2.6" />
+              <circle cx="6" cy="12" r="2.6" />
+              <circle cx="18" cy="19" r="2.6" />
+              <path d="M8.4 13.4l7.2 4.2M15.6 6.4L8.4 10.6" />
+            </svg>
           </button>
           <button
             type="button"
@@ -128,6 +191,7 @@ onMounted(() => {
   <ParameterSheet :kind="activeSheet" @close="activeSheet = null" />
   <TodayStatsDialog v-model:open="todayStatsOpen" />
   <StreakCalendarDialog v-model:open="streakOpen" />
+  <ShareDialog v-model:open="shareOpen" />
   <ConfirmDialog />
   <ToastHost />
 </template>
@@ -245,6 +309,25 @@ onMounted(() => {
   min-width: 0;
 }
 
+.topbar__logo {
+  display: inline-flex;
+  padding: 0;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  cursor: pointer;
+  transition: opacity 160ms ease;
+}
+
+.topbar__logo:hover {
+  opacity: 0.82;
+}
+
+.topbar__logo:focus-visible {
+  outline: 2px solid rgba(139, 124, 255, 0.85);
+  outline-offset: 2px;
+}
+
 .topbar__name {
   display: flex;
   align-items: baseline;
@@ -296,6 +379,36 @@ onMounted(() => {
   gap: 6px;
 }
 
+/* 官网首屏右上角主按钮：仅在浏览器（官网）模式显示 */
+.topbar__cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: #101426;
+  text-decoration: none;
+  background: linear-gradient(135deg, #a78bfa 0%, #38bdf8 100%);
+  border-radius: var(--hc-radius-pill);
+  box-shadow: 0 4px 14px rgba(124, 92, 255, 0.35);
+  transition:
+    transform var(--hc-duration-fast) var(--hc-ease),
+    box-shadow var(--hc-duration-fast) var(--hc-ease);
+}
+
+.topbar__cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(124, 92, 255, 0.45);
+}
+
+.topbar__cta:focus-visible {
+  outline: 2px solid rgba(167, 139, 250, 0.9);
+  outline-offset: 2px;
+}
+
 .metric {
   display: flex;
   align-items: baseline;
@@ -329,7 +442,8 @@ onMounted(() => {
   color: var(--hc-color-text-faint);
 }
 
-.gear {
+.gear,
+.share {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -352,6 +466,11 @@ onMounted(() => {
   transform: rotate(45deg);
 }
 
+.share:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.09);
+}
+
 @media (max-width: 580px) {
   .app-shell {
     padding: 16px 16px 12px;
@@ -359,6 +478,18 @@ onMounted(() => {
 
   .topbar {
     flex-wrap: wrap;
+  }
+
+  .topbar__cta {
+    padding: 5px 10px;
+    font-size: 10px;
+  }
+}
+
+/* 超窄屏只保留动词，避免挤压统计数字 */
+@media (max-width: 420px) {
+  .topbar__cta-benefit {
+    display: none;
   }
 }
 </style>

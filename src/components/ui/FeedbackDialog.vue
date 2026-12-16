@@ -26,7 +26,7 @@ const emit = defineEmits<{ (event: 'update:open', value: boolean): void }>()
 
 const { show } = useToast()
 
-const FEEDBACK_EMAIL = 'helpenx@gmail.com'
+const FEEDBACK_EMAIL = 'neopen.dev@gmail.com'
 const FEEDBACK_ISSUES_URL = 'https://github.com/neopen/break-reminder/issues'
 const MAIL_SUBJECT = 'Breakly 功能反馈'
 

@@ -148,7 +148,8 @@ pub fn handle_menu_event(app: &AppHandle, id: &str) {
         }
         "stop" => scheduler::stop(app),
         "pause-30" => {
-            if let Err(error) = scheduler::snooze(app, 30) {
+            // 暂停 = 在剩余时间上顺延，与「稍后提醒」（从现在起重新计时）不同。
+            if let Err(error) = scheduler::pause_for(app, 30) {
                 eprintln!("[tray] 暂停提醒失败: {error}");
             }
         }

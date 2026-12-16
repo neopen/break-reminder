@@ -45,7 +45,10 @@ impl Default for LockConfig {
 pub enum LockOutcome {
     Completed,
     Snoozed(u32),
-    Skipped,
+    /// 用户主动点击「跳过本次」，计入递增休息。
+    SkipRequested,
+    /// 被动取消：窗口销毁、系统锁屏、停止提醒等，不计入递增休息。
+    Cancelled,
 }
 
 #[derive(Default)]
@@ -58,6 +61,8 @@ pub struct SchedulerState {
     pub deferred_seconds: AtomicU64,
     /// 连续跳过的休息次数，用于递增休息。
     pub skip_streak: AtomicU32,
+    /// 「暂停 N 分钟」窗口的结束时刻，窗口内重复点击不叠加顺延。
+    pub pause_hold_until: Mutex<Option<DateTime<Local>>>,
 }
 
 #[derive(Default)]

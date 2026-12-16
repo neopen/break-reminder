@@ -27,7 +27,7 @@ const emit = defineEmits<{ (event: 'update:open', value: boolean): void }>()
 const { show } = useToast()
 
 const EFFECTIVE_DATE = '2026-11-21'
-const CONTACT_EMAIL = 'helpenx@gmail.com'
+const CONTACT_EMAIL = 'neopen.dev@gmail.com'
 
 async function openContact(): Promise<void> {
   try {
@@ -41,7 +41,7 @@ async function openContact(): Promise<void> {
 <template>
   <GlassDialog
     :open="open"
-    title="隐私政策"
+    title="隐私承诺"
     subtitle="Breakly · 别坐了"
     icon="🔐"
     wide
@@ -49,7 +49,7 @@ async function openContact(): Promise<void> {
   >
     <article class="policy">
       <p class="policy__lead">
-        感谢使用 Breakly（别坐了）。本政策说明应用在你使用过程中如何处理信息。核心原则很简单：
+        感谢使用 Breakly（别坐了）。本承诺说明应用在你使用过程中如何处理信息。核心原则很简单：
         <strong>你的设置和打卡数据只保存在本机，我们不会收集或上传。</strong>
       </p>
 
@@ -118,20 +118,20 @@ async function openContact(): Promise<void> {
       </section>
 
       <section>
-        <h3>8. 政策更新</h3>
+        <h3>8. 承诺更新</h3>
         <p>
-          隐私政策可能随功能更新而调整。重大变更会通过应用版本说明或在应用内提示。继续使用即表示你接受更新后的政策。
+          隐私承诺可能随功能更新而调整。重大变更会通过应用版本说明或在应用内提示。继续使用即表示你接受更新后的承诺。
         </p>
       </section>
 
       <section>
         <h3>9. 联系我们</h3>
         <p>
-          如对本政策有任何疑问，可通过邮件
+          如对本承诺有任何疑问，可通过邮件
           <button type="button" class="policy__link" @click="openContact">
             {{ CONTACT_EMAIL }}
           </button>
-          或应用底部「功能反馈」与我们联系。
+          或通过应用「系统与统计 → 帮助与反馈」中的「功能反馈」与我们联系。
         </p>
       </section>
 

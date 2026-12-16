@@ -27,7 +27,7 @@ const emit = defineEmits<{ (event: 'update:open', value: boolean): void }>()
 const { show } = useToast()
 
 const EFFECTIVE_DATE = '2026-11-30'
-const CONTACT_EMAIL = 'helpenx@gmail.com'
+const CONTACT_EMAIL = 'neopen.dev@gmail.com'
 
 async function openContact(): Promise<void> {
   try {
@@ -108,7 +108,7 @@ async function openContact(): Promise<void> {
           <button type="button" class="terms__link" @click="openContact">
             {{ CONTACT_EMAIL }}
           </button>
-          或应用底部「功能反馈」与我们联系。
+          或通过应用「系统与统计 → 帮助与反馈」中的「功能反馈」与我们联系。
         </p>
       </section>
 

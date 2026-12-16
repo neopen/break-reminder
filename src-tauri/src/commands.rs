@@ -232,11 +232,11 @@ pub fn get_lock_config(state: State<'_, AppState>) -> LockConfig {
 #[tauri::command]
 pub fn set_keyboard_blocking(enabled: bool) -> Result<(), String> {
     if enabled {
-        keyboard::start()
+        keyboard::start();
     } else {
         keyboard::stop();
-        Ok(())
     }
+    Ok(())
 }
 
 #[tauri::command]
@@ -254,7 +254,7 @@ pub async fn close_lock_window(app: AppHandle) -> Result<(), String> {
     // 异步命令先返回 IPC 响应，再销毁窗口，避免在窗口自身的调用里等待。
     let handle = app.clone();
     tauri::async_runtime::spawn(async move {
-        scheduler::resolve_lock(&handle, LockOutcome::Skipped);
+        scheduler::resolve_lock(&handle, LockOutcome::Cancelled);
     });
     Ok(())
 }
