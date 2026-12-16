@@ -21,6 +21,7 @@ import { storeToRefs } from 'pinia'
 import BrandLogo from '@/components/BrandLogo.vue'
 import AboutBar from '@/components/product/AboutBar.vue'
 import MainOrb from '@/components/product/MainOrb.vue'
+import ShareDialog from '@/components/product/ShareDialog.vue'
 import StreakCalendarDialog from '@/components/product/StreakCalendarDialog.vue'
 import TodayStatsDialog from '@/components/product/TodayStatsDialog.vue'
 import StatusPill from '@/components/StatusPill.vue'
@@ -46,6 +47,7 @@ const { show } = useToast()
 const activeSheet = ref<ParameterKind | null>(null)
 const todayStatsOpen = ref(false)
 const streakOpen = ref(false)
+const shareOpen = ref(false)
 
 function openSheet(kind: ParameterKind): void {
   activeSheet.value = kind
@@ -131,6 +133,30 @@ onMounted(() => {
           </a>
           <button
             type="button"
+            class="share"
+            aria-label="分享给同事"
+            title="分享给同事"
+            @click="shareOpen = true"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="18" cy="5" r="2.6" />
+              <circle cx="6" cy="12" r="2.6" />
+              <circle cx="18" cy="19" r="2.6" />
+              <path d="M8.4 13.4l7.2 4.2M15.6 6.4L8.4 10.6" />
+            </svg>
+          </button>
+          <button
+            type="button"
             class="gear"
             aria-label="系统与统计"
             title="系统与统计"
@@ -165,6 +191,7 @@ onMounted(() => {
   <ParameterSheet :kind="activeSheet" @close="activeSheet = null" />
   <TodayStatsDialog v-model:open="todayStatsOpen" />
   <StreakCalendarDialog v-model:open="streakOpen" />
+  <ShareDialog v-model:open="shareOpen" />
   <ConfirmDialog />
   <ToastHost />
 </template>
@@ -415,7 +442,8 @@ onMounted(() => {
   color: var(--hc-color-text-faint);
 }
 
-.gear {
+.gear,
+.share {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -436,6 +464,11 @@ onMounted(() => {
   color: #fff;
   background: rgba(255, 255, 255, 0.09);
   transform: rotate(45deg);
+}
+
+.share:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.09);
 }
 
 @media (max-width: 580px) {
