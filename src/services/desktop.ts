@@ -110,6 +110,14 @@ export function openMainWindow(): Promise<void> {
   return invoke<void>('open_main_window')
 }
 
+export function getAutostartEnabled(): Promise<boolean> {
+  return invoke<boolean>('get_autostart_enabled')
+}
+
+export function setAutostartEnabled(enabled: boolean): Promise<boolean> {
+  return invoke<boolean>('set_autostart_enabled', { enabled })
+}
+
 export function quitApp(): Promise<void> {
   return invoke<void>('quit_app')
 }

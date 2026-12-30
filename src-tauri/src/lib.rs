@@ -79,6 +79,8 @@ pub fn run() {
             commands::open_lock_window,
             commands::close_lock_window,
             commands::open_main_window,
+            commands::get_autostart_enabled,
+            commands::set_autostart_enabled,
             commands::quit_app,
         ])
         .setup(|app| {
@@ -88,13 +90,12 @@ pub fn run() {
             logger::init(handle);
             let paths = store::init(handle).map_err(std::io::Error::other)?;
 
-            // 首次运行默认开启开机启动；写入标记后，后续启动尊重用户的手动开关。
-            let autostart_marker = paths.config.with_file_name("autostart-defaulted");
-            if !autostart_marker.exists() {
+            // 开机启动默认开启：除非用户在设置中明确关闭，否则每次启动都确保自启项存在，
+            // 避免安装路径变化或系统清理注册表后失效。
+            if !store::is_autostart_disabled(handle) {
                 let manager = handle.autolaunch();
-                let enabled = manager.is_enabled().unwrap_or(false) || manager.enable().is_ok();
-                if enabled {
-                    let _ = std::fs::write(&autostart_marker, b"1");
+                if !manager.is_enabled().unwrap_or(false) {
+                    let _ = manager.enable();
                 }
             }
 

@@ -18,6 +18,7 @@ use std::sync::atomic::Ordering;
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
 
 use crate::config::AppConfig;
 use crate::keyboard;
@@ -268,6 +269,24 @@ pub fn open_main_window(app: AppHandle) -> Result<(), String> {
     window.show().map_err(|error| error.to_string())?;
     let _ = window.unminimize();
     window.set_focus().map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn get_autostart_enabled(app: AppHandle) -> bool {
+    app.autolaunch().is_enabled().unwrap_or(false)
+}
+
+/// 设置开机自启，并同步记录用户的明确选择，避免下次启动被默认开启逻辑覆盖。
+#[tauri::command]
+pub fn set_autostart_enabled(app: AppHandle, enabled: bool) -> Result<bool, String> {
+    let manager = app.autolaunch();
+    if enabled {
+        manager.enable().map_err(|error| error.to_string())?;
+    } else {
+        manager.disable().map_err(|error| error.to_string())?;
+    }
+    crate::store::set_autostart_disabled(&app, !enabled)?;
+    Ok(manager.is_enabled().unwrap_or(enabled))
 }
 
 #[tauri::command]

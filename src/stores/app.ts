@@ -20,14 +20,10 @@ import { defineStore } from 'pinia'
 import alertAudioUrl from '../../assets/audio/alert.wav'
 
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import {
-  disable as disableAutostart,
-  enable as enableAutostart,
-  isEnabled as isAutostartEnabled,
-} from '@tauri-apps/plugin-autostart'
 import { isPermissionGranted, requestPermission } from '@tauri-apps/plugin-notification'
 
 import {
+  getAutostartEnabled,
   getConfig,
   getDailyRecords,
   getSchedulerStatus,
@@ -35,6 +31,7 @@ import {
   isDesktopRuntime,
   resetTodayStats,
   saveConfig,
+  setAutostartEnabled,
   skipReminder,
   snoozeReminder,
   startReminders,
@@ -143,8 +140,8 @@ export const useAppStore = defineStore('app', () => {
     paused: false,
     pausedUntil: null,
   })
-  // 浏览器预览默认展示“开机启动已开启”，与正式版首次运行的默认行为一致
-  const autoLaunch = ref(!desktop)
+  // 开机启动默认开启，读取系统状态失败时也保持开启
+  const autoLaunch = ref(true)
   const loading = ref(false)
   const saving = ref(false)
   const saved = ref(false)
@@ -310,7 +307,7 @@ export const useAppStore = defineStore('app', () => {
 
   async function loadAutostart(): Promise<void> {
     try {
-      autoLaunch.value = await isAutostartEnabled()
+      autoLaunch.value = await getAutostartEnabled()
     } catch (cause) {
       console.warn('[app] 读取开机自启失败', cause)
     }
@@ -505,15 +502,8 @@ export const useAppStore = defineStore('app', () => {
       return
     }
     try {
-      if (autoLaunch.value) {
-        await disableAutostart()
-        autoLaunch.value = false
-        show('已关闭开机启动', 'info')
-      } else {
-        await enableAutostart()
-        autoLaunch.value = true
-        show('已开启开机启动', 'ok')
-      }
+      autoLaunch.value = await setAutostartEnabled(!autoLaunch.value)
+      show(autoLaunch.value ? '已开启开机启动' : '已关闭开机启动', autoLaunch.value ? 'ok' : 'info')
     } catch (cause) {
       show(`设置开机启动失败：${describeError(cause)}`, 'danger')
     }

@@ -43,6 +43,24 @@ pub fn init(app: &AppHandle) -> Result<StorePaths, String> {
     })
 }
 
+/// 用户明确关闭开机启动的标记文件，存在时启动不再自动恢复自启项。
+pub fn is_autostart_disabled(app: &AppHandle) -> bool {
+    init(app)
+        .map(|paths| paths.config.with_file_name("autostart-disabled").exists())
+        .unwrap_or(false)
+}
+
+pub fn set_autostart_disabled(app: &AppHandle, disabled: bool) -> Result<(), String> {
+    let marker = init(app)?.config.with_file_name("autostart-disabled");
+    if disabled {
+        fs::write(&marker, b"1").map_err(|error| format!("写入开机启动标记失败: {error}"))
+    } else if marker.exists() {
+        fs::remove_file(&marker).map_err(|error| format!("清除开机启动标记失败: {error}"))
+    } else {
+        Ok(())
+    }
+}
+
 pub fn load_config(path: &Path) -> AppConfig {
     load_json::<AppConfig>(path).unwrap_or_default().normalize()
 }
