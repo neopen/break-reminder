@@ -1,0 +1,3430 @@
+[
+  {
+    "en": "health",
+    "zh": "健康"
+  },
+  {
+    "en": "exercise",
+    "zh": "锻炼"
+  },
+  {
+    "en": "habit",
+    "zh": "习惯"
+  },
+  {
+    "en": "life",
+    "zh": "生活"
+  },
+  {
+    "en": "stretch",
+    "zh": "伸展"
+  },
+  {
+    "en": "breathe",
+    "zh": "呼吸"
+  },
+  {
+    "en": "workout",
+    "zh": "健身"
+  },
+  {
+    "en": "posture",
+    "zh": "体态"
+  },
+  {
+    "en": "energy",
+    "zh": "能量"
+  },
+  {
+    "en": "fitness",
+    "zh": "体能"
+  },
+  {
+    "en": "routine",
+    "zh": "日常"
+  },
+  {
+    "en": "balance",
+    "zh": "平衡"
+  },
+  {
+    "en": "relax",
+    "zh": "放松"
+  },
+  {
+    "en": "sleep",
+    "zh": "睡眠"
+  },
+  {
+    "en": "rest",
+    "zh": "休息"
+  },
+  {
+    "en": "water",
+    "zh": "水"
+  },
+  {
+    "en": "hydrate",
+    "zh": "补水"
+  },
+  {
+    "en": "walk",
+    "zh": "步行"
+  },
+  {
+    "en": "jog",
+    "zh": "慢跑"
+  },
+  {
+    "en": "run",
+    "zh": "跑步"
+  },
+  {
+    "en": "yoga",
+    "zh": "瑜伽"
+  },
+  {
+    "en": "move",
+    "zh": "活动"
+  },
+  {
+    "en": "stand",
+    "zh": "站立"
+  },
+  {
+    "en": "step",
+    "zh": "步伐"
+  },
+  {
+    "en": "heart",
+    "zh": "心脏"
+  },
+  {
+    "en": "pulse",
+    "zh": "脉搏"
+  },
+  {
+    "en": "muscle",
+    "zh": "肌肉"
+  },
+  {
+    "en": "strength",
+    "zh": "力量"
+  },
+  {
+    "en": "cardio",
+    "zh": "有氧"
+  },
+  {
+    "en": "warmup",
+    "zh": "热身"
+  },
+  {
+    "en": "focus",
+    "zh": "专注"
+  },
+  {
+    "en": "smile",
+    "zh": "微笑"
+  },
+  {
+    "en": "calm",
+    "zh": "平静"
+  },
+  {
+    "en": "fresh",
+    "zh": "清新"
+  },
+  {
+    "en": "morning",
+    "zh": "早晨"
+  },
+  {
+    "en": "breakfast",
+    "zh": "早餐"
+  },
+  {
+    "en": "fruit",
+    "zh": "水果"
+  },
+  {
+    "en": "meal",
+    "zh": "餐食"
+  },
+  {
+    "en": "tea",
+    "zh": "茶"
+  },
+  {
+    "en": "sunshine",
+    "zh": "阳光"
+  },
+  {
+    "en": "nature",
+    "zh": "自然"
+  },
+  {
+    "en": "daily",
+    "zh": "每日"
+  },
+  {
+    "en": "steady",
+    "zh": "坚持"
+  },
+  {
+    "en": "patience",
+    "zh": "耐心"
+  },
+  {
+    "en": "mindful",
+    "zh": "专注当下"
+  },
+  {
+    "en": "wellness",
+    "zh": "康养"
+  },
+  {
+    "en": "recover",
+    "zh": "恢复"
+  },
+  {
+    "en": "shine",
+    "zh": "焕发"
+  },
+  {
+    "en": "grow",
+    "zh": "成长"
+  },
+  {
+    "en": "squat",
+    "zh": "深蹲"
+  },
+  {
+    "en": "lunge",
+    "zh": "弓步"
+  },
+  {
+    "en": "plank",
+    "zh": "平板支撑"
+  },
+  {
+    "en": "pushup",
+    "zh": "俯卧撑"
+  },
+  {
+    "en": "sprint",
+    "zh": "冲刺"
+  },
+  {
+    "en": "cycle",
+    "zh": "骑行"
+  },
+  {
+    "en": "swim",
+    "zh": "游泳"
+  },
+  {
+    "en": "hike",
+    "zh": "徒步"
+  },
+  {
+    "en": "dance",
+    "zh": "跳舞"
+  },
+  {
+    "en": "climb",
+    "zh": "攀爬"
+  },
+  {
+    "en": "jump",
+    "zh": "跳跃"
+  },
+  {
+    "en": "mobility",
+    "zh": "灵活性"
+  },
+  {
+    "en": "endurance",
+    "zh": "耐力"
+  },
+  {
+    "en": "stamina",
+    "zh": "持久力"
+  },
+  {
+    "en": "diet",
+    "zh": "饮食"
+  },
+  {
+    "en": "protein",
+    "zh": "蛋白质"
+  },
+  {
+    "en": "vitamin",
+    "zh": "维生素"
+  },
+  {
+    "en": "nutrition",
+    "zh": "营养"
+  },
+  {
+    "en": "fiber",
+    "zh": "膳食纤维"
+  },
+  {
+    "en": "oxygen",
+    "zh": "氧气"
+  },
+  {
+    "en": "blood",
+    "zh": "血液"
+  },
+  {
+    "en": "digest",
+    "zh": "消化"
+  },
+  {
+    "en": "inhale",
+    "zh": "吸气"
+  },
+  {
+    "en": "exhale",
+    "zh": "呼气"
+  },
+  {
+    "en": "meditate",
+    "zh": "冥想"
+  },
+  {
+    "en": "mood",
+    "zh": "心情"
+  },
+  {
+    "en": "happy",
+    "zh": "快乐"
+  },
+  {
+    "en": "joy",
+    "zh": "喜悦"
+  },
+  {
+    "en": "active",
+    "zh": "活跃"
+  },
+  {
+    "en": "vitality",
+    "zh": "活力"
+  },
+  {
+    "en": "spine",
+    "zh": "脊柱"
+  },
+  {
+    "en": "neck",
+    "zh": "颈部"
+  },
+  {
+    "en": "shoulder",
+    "zh": "肩部"
+  },
+  {
+    "en": "knee",
+    "zh": "膝盖"
+  },
+  {
+    "en": "wrist",
+    "zh": "手腕"
+  },
+  {
+    "en": "ankle",
+    "zh": "脚踝"
+  },
+  {
+    "en": "eye",
+    "zh": "眼睛"
+  },
+  {
+    "en": "blink",
+    "zh": "眨眼"
+  },
+  {
+    "en": "nap",
+    "zh": "小憩"
+  },
+  {
+    "en": "shower",
+    "zh": "淋浴"
+  },
+  {
+    "en": "journal",
+    "zh": "日记"
+  },
+  {
+    "en": "goal",
+    "zh": "目标"
+  },
+  {
+    "en": "plan",
+    "zh": "计划"
+  },
+  {
+    "en": "track",
+    "zh": "记录"
+  },
+  {
+    "en": "streak",
+    "zh": "连续打卡"
+  },
+  {
+    "en": "break",
+    "zh": "休息一下"
+  },
+  {
+    "en": "pause",
+    "zh": "暂停"
+  },
+  {
+    "en": "reset",
+    "zh": "重启"
+  },
+  {
+    "en": "recharge",
+    "zh": "充电"
+  },
+  {
+    "en": "restore",
+    "zh": "修复"
+  },
+  {
+    "en": "heal",
+    "zh": "疗愈"
+  },
+  {
+    "en": "care",
+    "zh": "关怀"
+  },
+  {
+    "en": "park",
+    "zh": "公园"
+  },
+  {
+    "en": "garden",
+    "zh": "花园"
+  },
+  {
+    "en": "breeze",
+    "zh": "微风"
+  },
+  {
+    "en": "sunset",
+    "zh": "日落"
+  },
+  {
+    "en": "light",
+    "zh": "光线"
+  },
+  {
+    "en": "egg",
+    "zh": "鸡蛋"
+  },
+  {
+    "en": "milk",
+    "zh": "牛奶"
+  },
+  {
+    "en": "nut",
+    "zh": "坚果"
+  },
+  {
+    "en": "gym",
+    "zh": "健身房"
+  },
+  {
+    "en": "trainer",
+    "zh": "教练"
+  },
+  {
+    "en": "coach",
+    "zh": "指导"
+  },
+  {
+    "en": "core",
+    "zh": "核心"
+  },
+  {
+    "en": "abs",
+    "zh": "腹肌"
+  },
+  {
+    "en": "glute",
+    "zh": "臀部"
+  },
+  {
+    "en": "thigh",
+    "zh": "大腿"
+  },
+  {
+    "en": "calf",
+    "zh": "小腿"
+  },
+  {
+    "en": "back",
+    "zh": "背部"
+  },
+  {
+    "en": "chest",
+    "zh": "胸部"
+  },
+  {
+    "en": "arm",
+    "zh": "手臂"
+  },
+  {
+    "en": "leg",
+    "zh": "腿"
+  },
+  {
+    "en": "foot",
+    "zh": "脚"
+  },
+  {
+    "en": "hand",
+    "zh": "手"
+  },
+  {
+    "en": "breath",
+    "zh": "气息"
+  },
+  {
+    "en": "aerobics",
+    "zh": "有氧操"
+  },
+  {
+    "en": "pilates",
+    "zh": "普拉提"
+  },
+  {
+    "en": "boxing",
+    "zh": "拳击"
+  },
+  {
+    "en": "kickboxing",
+    "zh": "搏击操"
+  },
+  {
+    "en": "treadmill",
+    "zh": "跑步机"
+  },
+  {
+    "en": "dumbbell",
+    "zh": "哑铃"
+  },
+  {
+    "en": "barbell",
+    "zh": "杠铃"
+  },
+  {
+    "en": "kettlebell",
+    "zh": "壶铃"
+  },
+  {
+    "en": "rep",
+    "zh": "次数"
+  },
+  {
+    "en": "set",
+    "zh": "组数"
+  },
+  {
+    "en": "pace",
+    "zh": "步频"
+  },
+  {
+    "en": "speed",
+    "zh": "速度"
+  },
+  {
+    "en": "interval",
+    "zh": "间歇"
+  },
+  {
+    "en": "recovery",
+    "zh": "恢复期"
+  },
+  {
+    "en": "cooldown",
+    "zh": "放松"
+  },
+  {
+    "en": "flexibility",
+    "zh": "柔韧性"
+  },
+  {
+    "en": "agility",
+    "zh": "敏捷"
+  },
+  {
+    "en": "coordination",
+    "zh": "协调"
+  },
+  {
+    "en": "power",
+    "zh": "爆发力"
+  },
+  {
+    "en": "marathon",
+    "zh": "马拉松"
+  },
+  {
+    "en": "triathlon",
+    "zh": "铁人三项"
+  },
+  {
+    "en": "trail",
+    "zh": "越野"
+  },
+  {
+    "en": "route",
+    "zh": "路线"
+  },
+  {
+    "en": "distance",
+    "zh": "距离"
+  },
+  {
+    "en": "kilometer",
+    "zh": "公里"
+  },
+  {
+    "en": "mile",
+    "zh": "英里"
+  },
+  {
+    "en": "stride",
+    "zh": "步幅"
+  },
+  {
+    "en": "stroke",
+    "zh": "划水"
+  },
+  {
+    "en": "summit",
+    "zh": "山顶"
+  },
+  {
+    "en": "uphill",
+    "zh": "上坡"
+  },
+  {
+    "en": "downhill",
+    "zh": "下坡"
+  },
+  {
+    "en": "outdoor",
+    "zh": "户外"
+  },
+  {
+    "en": "indoor",
+    "zh": "室内"
+  },
+  {
+    "en": "twist",
+    "zh": "扭转"
+  },
+  {
+    "en": "bend",
+    "zh": "弯腰"
+  },
+  {
+    "en": "reach",
+    "zh": "伸手"
+  },
+  {
+    "en": "roll",
+    "zh": "滚动放松"
+  },
+  {
+    "en": "lift",
+    "zh": "举起"
+  },
+  {
+    "en": "sweat",
+    "zh": "汗水"
+  },
+  {
+    "en": "towel",
+    "zh": "毛巾"
+  },
+  {
+    "en": "mat",
+    "zh": "垫子"
+  },
+  {
+    "en": "shoe",
+    "zh": "运动鞋"
+  },
+  {
+    "en": "bottle",
+    "zh": "水壶"
+  },
+  {
+    "en": "tabata",
+    "zh": "间歇训练"
+  },
+  {
+    "en": "burpee",
+    "zh": "波比跳"
+  },
+  {
+    "en": "skipping",
+    "zh": "跳绳"
+  },
+  {
+    "en": "rowing",
+    "zh": "划船"
+  },
+  {
+    "en": "mineral",
+    "zh": "矿物质"
+  },
+  {
+    "en": "calcium",
+    "zh": "钙"
+  },
+  {
+    "en": "iron",
+    "zh": "铁"
+  },
+  {
+    "en": "zinc",
+    "zh": "锌"
+  },
+  {
+    "en": "magnesium",
+    "zh": "镁"
+  },
+  {
+    "en": "potassium",
+    "zh": "钾"
+  },
+  {
+    "en": "calorie",
+    "zh": "卡路里"
+  },
+  {
+    "en": "carbs",
+    "zh": "碳水"
+  },
+  {
+    "en": "fat",
+    "zh": "脂肪"
+  },
+  {
+    "en": "sugar",
+    "zh": "糖"
+  },
+  {
+    "en": "salt",
+    "zh": "盐"
+  },
+  {
+    "en": "vegetable",
+    "zh": "蔬菜"
+  },
+  {
+    "en": "veggie",
+    "zh": "蔬菜"
+  },
+  {
+    "en": "salad",
+    "zh": "沙拉"
+  },
+  {
+    "en": "soup",
+    "zh": "汤"
+  },
+  {
+    "en": "rice",
+    "zh": "米饭"
+  },
+  {
+    "en": "bread",
+    "zh": "面包"
+  },
+  {
+    "en": "oat",
+    "zh": "燕麦"
+  },
+  {
+    "en": "bean",
+    "zh": "豆类"
+  },
+  {
+    "en": "fish",
+    "zh": "鱼"
+  },
+  {
+    "en": "chicken",
+    "zh": "鸡肉"
+  },
+  {
+    "en": "beef",
+    "zh": "牛肉"
+  },
+  {
+    "en": "tofu",
+    "zh": "豆腐"
+  },
+  {
+    "en": "yogurt",
+    "zh": "酸奶"
+  },
+  {
+    "en": "cheese",
+    "zh": "奶酪"
+  },
+  {
+    "en": "honey",
+    "zh": "蜂蜜"
+  },
+  {
+    "en": "snack",
+    "zh": "零食"
+  },
+  {
+    "en": "lunch",
+    "zh": "午餐"
+  },
+  {
+    "en": "dinner",
+    "zh": "晚餐"
+  },
+  {
+    "en": "appetite",
+    "zh": "食欲"
+  },
+  {
+    "en": "thirst",
+    "zh": "口渴"
+  },
+  {
+    "en": "chew",
+    "zh": "咀嚼"
+  },
+  {
+    "en": "wholesome",
+    "zh": "有益健康"
+  },
+  {
+    "en": "organic",
+    "zh": "有机"
+  },
+  {
+    "en": "balanced",
+    "zh": "均衡"
+  },
+  {
+    "en": "discipline",
+    "zh": "自律"
+  },
+  {
+    "en": "consistency",
+    "zh": "坚持"
+  },
+  {
+    "en": "commitment",
+    "zh": "承诺"
+  },
+  {
+    "en": "motivation",
+    "zh": "动力"
+  },
+  {
+    "en": "inspire",
+    "zh": "激励"
+  },
+  {
+    "en": "encourage",
+    "zh": "鼓励"
+  },
+  {
+    "en": "support",
+    "zh": "支持"
+  },
+  {
+    "en": "progress",
+    "zh": "进步"
+  },
+  {
+    "en": "milestone",
+    "zh": "里程碑"
+  },
+  {
+    "en": "reward",
+    "zh": "奖励"
+  },
+  {
+    "en": "celebrate",
+    "zh": "庆祝"
+  },
+  {
+    "en": "victory",
+    "zh": "胜利"
+  },
+  {
+    "en": "effort",
+    "zh": "努力"
+  },
+  {
+    "en": "attention",
+    "zh": "注意力"
+  },
+  {
+    "en": "memory",
+    "zh": "记忆"
+  },
+  {
+    "en": "brain",
+    "zh": "大脑"
+  },
+  {
+    "en": "mind",
+    "zh": "心智"
+  },
+  {
+    "en": "clarity",
+    "zh": "清晰"
+  },
+  {
+    "en": "awareness",
+    "zh": "觉察"
+  },
+  {
+    "en": "presence",
+    "zh": "当下"
+  },
+  {
+    "en": "gratitude",
+    "zh": "感恩"
+  },
+  {
+    "en": "kindness",
+    "zh": "善意"
+  },
+  {
+    "en": "compassion",
+    "zh": "同理心"
+  },
+  {
+    "en": "confidence",
+    "zh": "自信"
+  },
+  {
+    "en": "courage",
+    "zh": "勇气"
+  },
+  {
+    "en": "resilience",
+    "zh": "韧性"
+  },
+  {
+    "en": "wellbeing",
+    "zh": "幸福"
+  },
+  {
+    "en": "harmony",
+    "zh": "和谐"
+  },
+  {
+    "en": "serenity",
+    "zh": "宁静"
+  },
+  {
+    "en": "stillness",
+    "zh": "静止"
+  },
+  {
+    "en": "unwind",
+    "zh": "放松身心"
+  },
+  {
+    "en": "soothe",
+    "zh": "舒缓"
+  },
+  {
+    "en": "massage",
+    "zh": "按摩"
+  },
+  {
+    "en": "therapy",
+    "zh": "理疗"
+  },
+  {
+    "en": "checkup",
+    "zh": "体检"
+  },
+  {
+    "en": "desk",
+    "zh": "办公桌"
+  },
+  {
+    "en": "chair",
+    "zh": "椅子"
+  },
+  {
+    "en": "office",
+    "zh": "办公室"
+  },
+  {
+    "en": "meeting",
+    "zh": "会议"
+  },
+  {
+    "en": "commute",
+    "zh": "通勤"
+  },
+  {
+    "en": "weekend",
+    "zh": "周末"
+  },
+  {
+    "en": "holiday",
+    "zh": "假期"
+  },
+  {
+    "en": "vacation",
+    "zh": "度假"
+  },
+  {
+    "en": "travel",
+    "zh": "旅行"
+  },
+  {
+    "en": "family",
+    "zh": "家人"
+  },
+  {
+    "en": "partner",
+    "zh": "伙伴"
+  },
+  {
+    "en": "colleague",
+    "zh": "同事"
+  },
+  {
+    "en": "neighbor",
+    "zh": "邻居"
+  },
+  {
+    "en": "community",
+    "zh": "社区"
+  },
+  {
+    "en": "together",
+    "zh": "一起"
+  },
+  {
+    "en": "share",
+    "zh": "分享"
+  },
+  {
+    "en": "listen",
+    "zh": "倾听"
+  },
+  {
+    "en": "laugh",
+    "zh": "大笑"
+  },
+  {
+    "en": "hug",
+    "zh": "拥抱"
+  },
+  {
+    "en": "hobby",
+    "zh": "爱好"
+  },
+  {
+    "en": "reading",
+    "zh": "阅读"
+  },
+  {
+    "en": "writing",
+    "zh": "写作"
+  },
+  {
+    "en": "painting",
+    "zh": "绘画"
+  },
+  {
+    "en": "cooking",
+    "zh": "烹饪"
+  },
+  {
+    "en": "baking",
+    "zh": "烘焙"
+  },
+  {
+    "en": "gardening",
+    "zh": "园艺"
+  },
+  {
+    "en": "singing",
+    "zh": "唱歌"
+  },
+  {
+    "en": "guitar",
+    "zh": "吉他"
+  },
+  {
+    "en": "piano",
+    "zh": "钢琴"
+  },
+  {
+    "en": "sketch",
+    "zh": "素描"
+  },
+  {
+    "en": "puzzle",
+    "zh": "拼图"
+  },
+  {
+    "en": "picnic",
+    "zh": "野餐"
+  },
+  {
+    "en": "camping",
+    "zh": "露营"
+  },
+  {
+    "en": "fishing",
+    "zh": "钓鱼"
+  },
+  {
+    "en": "skating",
+    "zh": "滑冰"
+  },
+  {
+    "en": "skiing",
+    "zh": "滑雪"
+  },
+  {
+    "en": "tennis",
+    "zh": "网球"
+  },
+  {
+    "en": "badminton",
+    "zh": "羽毛球"
+  },
+  {
+    "en": "basketball",
+    "zh": "篮球"
+  },
+  {
+    "en": "football",
+    "zh": "足球"
+  },
+  {
+    "en": "volleyball",
+    "zh": "排球"
+  },
+  {
+    "en": "taichi",
+    "zh": "太极"
+  },
+  {
+    "en": "dawn",
+    "zh": "黎明"
+  },
+  {
+    "en": "dusk",
+    "zh": "黄昏"
+  },
+  {
+    "en": "meadow",
+    "zh": "草地"
+  },
+  {
+    "en": "valley",
+    "zh": "山谷"
+  },
+  {
+    "en": "lake",
+    "zh": "湖泊"
+  },
+  {
+    "en": "wave",
+    "zh": "波浪"
+  },
+  {
+    "en": "leaf",
+    "zh": "树叶"
+  },
+  {
+    "en": "tree",
+    "zh": "树"
+  },
+  {
+    "en": "grass",
+    "zh": "青草"
+  },
+  {
+    "en": "star",
+    "zh": "星星"
+  },
+  {
+    "en": "moon",
+    "zh": "月亮"
+  },
+  {
+    "en": "cloud",
+    "zh": "云朵"
+  },
+  {
+    "en": "sky",
+    "zh": "天空"
+  },
+  {
+    "en": "bird",
+    "zh": "小鸟"
+  },
+  {
+    "en": "coffee",
+    "zh": "咖啡"
+  },
+  {
+    "en": "music",
+    "zh": "音乐"
+  },
+  {
+    "en": "friend",
+    "zh": "朋友"
+  },
+  {
+    "en": "hope",
+    "zh": "希望"
+  },
+  {
+    "en": "peace",
+    "zh": "和平"
+  },
+  {
+    "en": "quiet",
+    "zh": "安静"
+  },
+  {
+    "en": "warm",
+    "zh": "温暖"
+  },
+  {
+    "en": "bright",
+    "zh": "明亮"
+  },
+  {
+    "en": "free",
+    "zh": "自由"
+  },
+  {
+    "en": "dream",
+    "zh": "梦想"
+  },
+  {
+    "en": "sun",
+    "zh": "太阳"
+  },
+  {
+    "en": "quick",
+    "zh": "敏捷的"
+  },
+  {
+    "en": "release",
+    "zh": "放松"
+  },
+  {
+    "en": "press",
+    "zh": "压力"
+  },
+  {
+    "en": "campaign",
+    "zh": "运动"
+  },
+  {
+    "en": "design",
+    "zh": "计划"
+  },
+  {
+    "en": "pressure",
+    "zh": "压力"
+  },
+  {
+    "en": "page",
+    "zh": "记录"
+  },
+  {
+    "en": "stage",
+    "zh": "乘驿车旅行"
+  },
+  {
+    "en": "main",
+    "zh": "力量"
+  },
+  {
+    "en": "rule",
+    "zh": "规律"
+  },
+  {
+    "en": "love",
+    "zh": "爱好"
+  },
+  {
+    "en": "record",
+    "zh": "记录"
+  },
+  {
+    "en": "stay",
+    "zh": "坚持"
+  },
+  {
+    "en": "air",
+    "zh": "空气"
+  },
+  {
+    "en": "develop",
+    "zh": "进步"
+  },
+  {
+    "en": "society",
+    "zh": "社交界"
+  },
+  {
+    "en": "food",
+    "zh": "食物"
+  },
+  {
+    "en": "build",
+    "zh": "体格"
+  },
+  {
+    "en": "rate",
+    "zh": "速度"
+  },
+  {
+    "en": "force",
+    "zh": "力量"
+  },
+  {
+    "en": "education",
+    "zh": "训练"
+  },
+  {
+    "en": "read",
+    "zh": "阅读"
+  },
+  {
+    "en": "interest",
+    "zh": "兴趣"
+  },
+  {
+    "en": "body",
+    "zh": "身体"
+  },
+  {
+    "en": "end",
+    "zh": "目标"
+  },
+  {
+    "en": "write",
+    "zh": "写作"
+  },
+  {
+    "en": "hear",
+    "zh": "倾听"
+  },
+  {
+    "en": "play",
+    "zh": "运动"
+  },
+  {
+    "en": "off",
+    "zh": "休息"
+  },
+  {
+    "en": "help",
+    "zh": "治疗"
+  },
+  {
+    "en": "company",
+    "zh": "朋友"
+  },
+  {
+    "en": "school",
+    "zh": "训练"
+  },
+  {
+    "en": "world",
+    "zh": "社会生活"
+  },
+  {
+    "en": "still",
+    "zh": "平静"
+  },
+  {
+    "en": "way",
+    "zh": "习惯"
+  },
+  {
+    "en": "look",
+    "zh": "注意"
+  },
+  {
+    "en": "see",
+    "zh": "注意"
+  },
+  {
+    "en": "shaped",
+    "zh": "计划好的"
+  },
+  {
+    "en": "reserve",
+    "zh": "自然保护区"
+  },
+  {
+    "en": "fry",
+    "zh": "油炸食物"
+  },
+  {
+    "en": "fellow",
+    "zh": "朋友"
+  },
+  {
+    "en": "ill",
+    "zh": "疾病"
+  },
+  {
+    "en": "schedule",
+    "zh": "计划表"
+  },
+  {
+    "en": "taste",
+    "zh": "爱好"
+  },
+  {
+    "en": "cool",
+    "zh": "使平静"
+  },
+  {
+    "en": "stress",
+    "zh": "压力"
+  },
+  {
+    "en": "paint",
+    "zh": "绘画作品"
+  },
+  {
+    "en": "scheme",
+    "zh": "计划"
+  },
+  {
+    "en": "equal",
+    "zh": "平静的"
+  },
+  {
+    "en": "circle",
+    "zh": "社交圈"
+  },
+  {
+    "en": "camp",
+    "zh": "露营"
+  },
+  {
+    "en": "aim",
+    "zh": "目标"
+  },
+  {
+    "en": "plane",
+    "zh": "乘飞机旅行"
+  },
+  {
+    "en": "respect",
+    "zh": "注意"
+  },
+  {
+    "en": "regard",
+    "zh": "注意"
+  },
+  {
+    "en": "propose",
+    "zh": "计划"
+  },
+  {
+    "en": "sight",
+    "zh": "阅读"
+  },
+  {
+    "en": "tour",
+    "zh": "旅游"
+  },
+  {
+    "en": "insist",
+    "zh": "坚持"
+  },
+  {
+    "en": "train",
+    "zh": "锻炼"
+  },
+  {
+    "en": "trip",
+    "zh": "旅行"
+  },
+  {
+    "en": "settle",
+    "zh": "使平静"
+  },
+  {
+    "en": "proposal",
+    "zh": "计划"
+  },
+  {
+    "en": "sing",
+    "zh": "唱歌"
+  },
+  {
+    "en": "drink",
+    "zh": "饮料"
+  },
+  {
+    "en": "worry",
+    "zh": "使焦虑"
+  },
+  {
+    "en": "extend",
+    "zh": "伸展"
+  },
+  {
+    "en": "shape",
+    "zh": "计划"
+  },
+  {
+    "en": "intend",
+    "zh": "计划"
+  },
+  {
+    "en": "reader",
+    "zh": "阅读器"
+  },
+  {
+    "en": "spring",
+    "zh": "跳跃"
+  },
+  {
+    "en": "target",
+    "zh": "目标"
+  },
+  {
+    "en": "spirit",
+    "zh": "精神"
+  },
+  {
+    "en": "religious",
+    "zh": "出家人"
+  },
+  {
+    "en": "wind",
+    "zh": "呼吸"
+  },
+  {
+    "en": "object",
+    "zh": "目标"
+  },
+  {
+    "en": "pain",
+    "zh": "疼痛"
+  },
+  {
+    "en": "notice",
+    "zh": "注意"
+  },
+  {
+    "en": "physical",
+    "zh": "身体的"
+  },
+  {
+    "en": "treat",
+    "zh": "治疗"
+  },
+  {
+    "en": "sport",
+    "zh": "运动"
+  },
+  {
+    "en": "maintain",
+    "zh": "坚持"
+  },
+  {
+    "en": "affect",
+    "zh": "爱好"
+  },
+  {
+    "en": "sea",
+    "zh": "海洋"
+  },
+  {
+    "en": "disease",
+    "zh": "疾病"
+  },
+  {
+    "en": "purpose",
+    "zh": "计划"
+  },
+  {
+    "en": "feeling",
+    "zh": "情绪"
+  },
+  {
+    "en": "treatment",
+    "zh": "治疗"
+  },
+  {
+    "en": "note",
+    "zh": "记录"
+  },
+  {
+    "en": "natural",
+    "zh": "自然界的"
+  },
+  {
+    "en": "board",
+    "zh": "膳食"
+  },
+  {
+    "en": "movement",
+    "zh": "运动"
+  },
+  {
+    "en": "bed",
+    "zh": "睡眠处"
+  },
+  {
+    "en": "project",
+    "zh": "计划"
+  },
+  {
+    "en": "subject",
+    "zh": "受治疗者"
+  },
+  {
+    "en": "practice",
+    "zh": "习惯"
+  },
+  {
+    "en": "injured",
+    "zh": "受伤的"
+  },
+  {
+    "en": "use",
+    "zh": "习惯"
+  },
+  {
+    "en": "cure",
+    "zh": "治疗"
+  },
+  {
+    "en": "delighted",
+    "zh": "快乐的"
+  },
+  {
+    "en": "keen",
+    "zh": "敏捷的"
+  },
+  {
+    "en": "runner",
+    "zh": "跑步者"
+  },
+  {
+    "en": "unhappy",
+    "zh": "不快乐的"
+  },
+  {
+    "en": "peaceful",
+    "zh": "平静的"
+  },
+  {
+    "en": "tune",
+    "zh": "心情"
+  },
+  {
+    "en": "tiring",
+    "zh": "引起疲劳的"
+  },
+  {
+    "en": "pet",
+    "zh": "宠物"
+  },
+  {
+    "en": "mess",
+    "zh": "一份食品"
+  },
+  {
+    "en": "repair",
+    "zh": "恢复"
+  },
+  {
+    "en": "musician",
+    "zh": "音乐家"
+  },
+  {
+    "en": "pen",
+    "zh": "写作"
+  },
+  {
+    "en": "prompt",
+    "zh": "敏捷的"
+  },
+  {
+    "en": "ease",
+    "zh": "放松"
+  },
+  {
+    "en": "trick",
+    "zh": "习惯"
+  },
+  {
+    "en": "nerve",
+    "zh": "精神"
+  },
+  {
+    "en": "juice",
+    "zh": "活力"
+  },
+  {
+    "en": "smart",
+    "zh": "敏捷的"
+  },
+  {
+    "en": "pop",
+    "zh": "含气饮料"
+  },
+  {
+    "en": "recording",
+    "zh": "记录的"
+  },
+  {
+    "en": "register",
+    "zh": "记录"
+  },
+  {
+    "en": "lover",
+    "zh": "爱好者"
+  },
+  {
+    "en": "concert",
+    "zh": "音乐会"
+  },
+  {
+    "en": "spiritual",
+    "zh": "精神上的"
+  },
+  {
+    "en": "stomach",
+    "zh": "食欲"
+  },
+  {
+    "en": "remarkable",
+    "zh": "值得注意的"
+  },
+  {
+    "en": "anxiety",
+    "zh": "焦虑"
+  },
+  {
+    "en": "naturally",
+    "zh": "自然地"
+  },
+  {
+    "en": "musical",
+    "zh": "音乐片"
+  },
+  {
+    "en": "truck",
+    "zh": "蔬菜"
+  },
+  {
+    "en": "ocean",
+    "zh": "海洋"
+  },
+  {
+    "en": "noticeable",
+    "zh": "值得注意的"
+  },
+  {
+    "en": "vital",
+    "zh": "生命的"
+  },
+  {
+    "en": "salty",
+    "zh": "海洋的"
+  },
+  {
+    "en": "philosophy",
+    "zh": "人生观"
+  },
+  {
+    "en": "illness",
+    "zh": "疾病"
+  },
+  {
+    "en": "emotion",
+    "zh": "情绪"
+  },
+  {
+    "en": "resistance",
+    "zh": "耐力"
+  },
+  {
+    "en": "tension",
+    "zh": "压力"
+  },
+  {
+    "en": "atmosphere",
+    "zh": "空气"
+  },
+  {
+    "en": "journey",
+    "zh": "旅行"
+  },
+  {
+    "en": "warning",
+    "zh": "注意的"
+  },
+  {
+    "en": "emotional",
+    "zh": "情绪的"
+  },
+  {
+    "en": "soul",
+    "zh": "精神"
+  },
+  {
+    "en": "initiative",
+    "zh": "首创精神"
+  },
+  {
+    "en": "tear",
+    "zh": "使精神不安"
+  },
+  {
+    "en": "objective",
+    "zh": "目标"
+  },
+  {
+    "en": "healthy",
+    "zh": "健康的"
+  },
+  {
+    "en": "household",
+    "zh": "一家人"
+  },
+  {
+    "en": "pleasure",
+    "zh": "快乐"
+  },
+  {
+    "en": "living",
+    "zh": "生活"
+  },
+  {
+    "en": "moral",
+    "zh": "精神上的"
+  },
+  {
+    "en": "humour",
+    "zh": "情绪"
+  },
+  {
+    "en": "mental",
+    "zh": "精神病的"
+  },
+  {
+    "en": "sour",
+    "zh": "酸饮料"
+  },
+  {
+    "en": "ear",
+    "zh": "倾听"
+  },
+  {
+    "en": "stick",
+    "zh": "坚持"
+  },
+  {
+    "en": "observe",
+    "zh": "注意到"
+  },
+  {
+    "en": "forest",
+    "zh": "森林"
+  },
+  {
+    "en": "promptly",
+    "zh": "敏捷地"
+  },
+  {
+    "en": "carelessly",
+    "zh": "不注意地"
+  },
+  {
+    "en": "sweater",
+    "zh": "运动衫"
+  },
+  {
+    "en": "fine",
+    "zh": "健康的"
+  },
+  {
+    "en": "cooker",
+    "zh": "烹饪用水果"
+  },
+  {
+    "en": "live",
+    "zh": "精力充沛的"
+  },
+  {
+    "en": "dancer",
+    "zh": "舞蹈演员"
+  },
+  {
+    "en": "swimming",
+    "zh": "游泳"
+  },
+  {
+    "en": "boyfriend",
+    "zh": "男朋友"
+  },
+  {
+    "en": "nest",
+    "zh": "休息所"
+  },
+  {
+    "en": "girlfriend",
+    "zh": "女朋友"
+  },
+  {
+    "en": "informal",
+    "zh": "日常使用的"
+  },
+  {
+    "en": "educate",
+    "zh": "训练"
+  },
+  {
+    "en": "custom",
+    "zh": "习惯"
+  },
+  {
+    "en": "calculate",
+    "zh": "计划"
+  },
+  {
+    "en": "calmly",
+    "zh": "平静地"
+  },
+  {
+    "en": "enjoyment",
+    "zh": "快乐"
+  },
+  {
+    "en": "alarmed",
+    "zh": "焦虑的"
+  },
+  {
+    "en": "sound",
+    "zh": "健康的"
+  },
+  {
+    "en": "happily",
+    "zh": "幸福地"
+  },
+  {
+    "en": "driving",
+    "zh": "精力旺盛的"
+  },
+  {
+    "en": "walking",
+    "zh": "步行"
+  },
+  {
+    "en": "planning",
+    "zh": "计划的制订"
+  },
+  {
+    "en": "grocery",
+    "zh": "食品杂货店"
+  },
+  {
+    "en": "freshly",
+    "zh": "精神饱满"
+  },
+  {
+    "en": "used",
+    "zh": "习惯的"
+  },
+  {
+    "en": "wounded",
+    "zh": "受伤的"
+  },
+  {
+    "en": "relaxed",
+    "zh": "放松的"
+  },
+  {
+    "en": "might",
+    "zh": "力量"
+  },
+  {
+    "en": "even",
+    "zh": "平衡的"
+  },
+  {
+    "en": "breathing",
+    "zh": "呼吸"
+  },
+  {
+    "en": "socially",
+    "zh": "在社交上"
+  },
+  {
+    "en": "mentally",
+    "zh": "精神上"
+  },
+  {
+    "en": "happiness",
+    "zh": "快乐"
+  },
+  {
+    "en": "physically",
+    "zh": "按自然规律"
+  },
+  {
+    "en": "training",
+    "zh": "训练"
+  },
+  {
+    "en": "reassured",
+    "zh": "恢复信心"
+  },
+  {
+    "en": "groceries",
+    "zh": "食品"
+  },
+  {
+    "en": "poised",
+    "zh": "平衡的"
+  },
+  {
+    "en": "fancier",
+    "zh": "爱好者"
+  },
+  {
+    "en": "fanzine",
+    "zh": "爱好者杂志"
+  },
+  {
+    "en": "duff",
+    "zh": "水果干布丁"
+  },
+  {
+    "en": "boogie",
+    "zh": "摆动身体"
+  },
+  {
+    "en": "invigorate",
+    "zh": "使精力充沛"
+  },
+  {
+    "en": "advert",
+    "zh": "引起注意"
+  },
+  {
+    "en": "footballer",
+    "zh": "足球员"
+  },
+  {
+    "en": "soulful",
+    "zh": "充满精神的"
+  },
+  {
+    "en": "veg",
+    "zh": "蔬菜"
+  },
+  {
+    "en": "cellulite",
+    "zh": "脂肪团"
+  },
+  {
+    "en": "meagre",
+    "zh": "力量不够的"
+  },
+  {
+    "en": "fizz",
+    "zh": "活力"
+  },
+  {
+    "en": "workmate",
+    "zh": "同事"
+  },
+  {
+    "en": "bulimia",
+    "zh": "食欲过盛"
+  },
+  {
+    "en": "deranged",
+    "zh": "精神错乱的"
+  },
+  {
+    "en": "photo",
+    "zh": "详细记录的"
+  },
+  {
+    "en": "breadcrumb",
+    "zh": "面包屑"
+  },
+  {
+    "en": "charmed",
+    "zh": "喜悦的"
+  },
+  {
+    "en": "calculated",
+    "zh": "有计划的"
+  },
+  {
+    "en": "ventilate",
+    "zh": "使空气流通"
+  },
+  {
+    "en": "verve",
+    "zh": "活力"
+  },
+  {
+    "en": "unwell",
+    "zh": "身体不好的"
+  },
+  {
+    "en": "aimless",
+    "zh": "没有目标的"
+  },
+  {
+    "en": "disquiet",
+    "zh": "焦虑"
+  },
+  {
+    "en": "bouncy",
+    "zh": "精神饱满的"
+  },
+  {
+    "en": "meringue",
+    "zh": "蛋白甜馅饼"
+  },
+  {
+    "en": "jihad",
+    "zh": "拥护运动"
+  },
+  {
+    "en": "remit",
+    "zh": "使恢复原状"
+  },
+  {
+    "en": "hash",
+    "zh": "剁碎的食物"
+  },
+  {
+    "en": "safari",
+    "zh": "旅行"
+  },
+  {
+    "en": "pacify",
+    "zh": "使平静"
+  },
+  {
+    "en": "blissful",
+    "zh": "充满喜悦的"
+  },
+  {
+    "en": "contrived",
+    "zh": "不自然的"
+  },
+  {
+    "en": "nectar",
+    "zh": "甜美饮料"
+  },
+  {
+    "en": "unharmed",
+    "zh": "没有受伤的"
+  },
+  {
+    "en": "sporty",
+    "zh": "象运动员的"
+  },
+  {
+    "en": "maestro",
+    "zh": "音乐大师"
+  },
+  {
+    "en": "breezy",
+    "zh": "有微风的"
+  },
+  {
+    "en": "zap",
+    "zh": "精力"
+  },
+  {
+    "en": "curative",
+    "zh": "治疗法"
+  },
+  {
+    "en": "bouncing",
+    "zh": "跳跃的"
+  },
+  {
+    "en": "swimsuit",
+    "zh": "游泳衣"
+  },
+  {
+    "en": "gay",
+    "zh": "快乐的"
+  },
+  {
+    "en": "moody",
+    "zh": "心情不稳的"
+  },
+  {
+    "en": "writhe",
+    "zh": "扭动身体"
+  },
+  {
+    "en": "antisocial",
+    "zh": "不爱社交的"
+  },
+  {
+    "en": "slacken",
+    "zh": "放松"
+  },
+  {
+    "en": "psychiatry",
+    "zh": "精神病学"
+  },
+  {
+    "en": "psychosis",
+    "zh": "精神病"
+  },
+  {
+    "en": "roost",
+    "zh": "休息所"
+  },
+  {
+    "en": "recuperate",
+    "zh": "恢复"
+  },
+  {
+    "en": "maroon",
+    "zh": "带帐篷旅行"
+  },
+  {
+    "en": "sociable",
+    "zh": "社交的"
+  },
+  {
+    "en": "angst",
+    "zh": "焦虑"
+  },
+  {
+    "en": "retrain",
+    "zh": "重新训练"
+  },
+  {
+    "en": "sulk",
+    "zh": "闹情绪"
+  },
+  {
+    "en": "revitalize",
+    "zh": "使恢复生气"
+  },
+  {
+    "en": "angling",
+    "zh": "钓鱼"
+  },
+  {
+    "en": "jersey",
+    "zh": "运动衫"
+  },
+  {
+    "en": "slowdown",
+    "zh": "降低速度"
+  },
+  {
+    "en": "stimulant",
+    "zh": "酒精饮料"
+  },
+  {
+    "en": "nimble",
+    "zh": "敏捷的"
+  },
+  {
+    "en": "hark",
+    "zh": "倾听"
+  },
+  {
+    "en": "deft",
+    "zh": "敏捷熟练的"
+  },
+  {
+    "en": "bouncer",
+    "zh": "跳跃的人"
+  },
+  {
+    "en": "fruity",
+    "zh": "水果的"
+  },
+  {
+    "en": "slalom",
+    "zh": "障碍滑雪"
+  },
+  {
+    "en": "crony",
+    "zh": "好朋友"
+  },
+  {
+    "en": "camper",
+    "zh": "露营者"
+  },
+  {
+    "en": "unwritten",
+    "zh": "没有记录的"
+  },
+  {
+    "en": "caffeine",
+    "zh": "咖啡因"
+  },
+  {
+    "en": "cleanse",
+    "zh": "使清洁"
+  },
+  {
+    "en": "prospectus",
+    "zh": "创办计划书"
+  },
+  {
+    "en": "rapidity",
+    "zh": "速度"
+  },
+  {
+    "en": "prom",
+    "zh": "音乐会"
+  },
+  {
+    "en": "pivot",
+    "zh": "旋转运动"
+  },
+  {
+    "en": "allay",
+    "zh": "使平静"
+  },
+  {
+    "en": "enthuse",
+    "zh": "使感兴趣"
+  },
+  {
+    "en": "unbalanced",
+    "zh": "不平衡的"
+  },
+  {
+    "en": "spark",
+    "zh": "活力"
+  },
+  {
+    "en": "freshen",
+    "zh": "精神饱满"
+  },
+  {
+    "en": "potion",
+    "zh": "饮料"
+  },
+  {
+    "en": "amateur",
+    "zh": "业余爱好者"
+  },
+  {
+    "en": "renew",
+    "zh": "使恢复"
+  },
+  {
+    "en": "retreat",
+    "zh": "休息寓所"
+  },
+  {
+    "en": "anorexia",
+    "zh": "食欲缺乏"
+  },
+  {
+    "en": "shattered",
+    "zh": "极度疲劳的"
+  },
+  {
+    "en": "morbid",
+    "zh": "疾病的"
+  },
+  {
+    "en": "madly",
+    "zh": "精神失常地"
+  },
+  {
+    "en": "foodstuff",
+    "zh": "食品"
+  },
+  {
+    "en": "melodrama",
+    "zh": "音乐剧"
+  },
+  {
+    "en": "sparkle",
+    "zh": "活力"
+  },
+  {
+    "en": "unscathed",
+    "zh": "没有受伤的"
+  },
+  {
+    "en": "sickening",
+    "zh": "引起疾病的"
+  },
+  {
+    "en": "fare",
+    "zh": "进步"
+  },
+  {
+    "en": "scorer",
+    "zh": "记录员"
+  },
+  {
+    "en": "sleepless",
+    "zh": "不睡眠的"
+  },
+  {
+    "en": "lobby",
+    "zh": "休息室"
+  },
+  {
+    "en": "rally",
+    "zh": "恢复精神"
+  },
+  {
+    "en": "rage",
+    "zh": "情绪激动"
+  },
+  {
+    "en": "sorely",
+    "zh": "疼痛地"
+  },
+  {
+    "en": "agile",
+    "zh": "敏捷的"
+  },
+  {
+    "en": "gymnasium",
+    "zh": "健身房"
+  },
+  {
+    "en": "physique",
+    "zh": "体格"
+  },
+  {
+    "en": "lifeline",
+    "zh": "生命线"
+  },
+  {
+    "en": "fatty",
+    "zh": "脂肪的"
+  },
+  {
+    "en": "soccer",
+    "zh": "英式足球"
+  },
+  {
+    "en": "deflate",
+    "zh": "抽出空气"
+  },
+  {
+    "en": "refreshing",
+    "zh": "有精神的"
+  },
+  {
+    "en": "athlete",
+    "zh": "运动员"
+  },
+  {
+    "en": "pneumatic",
+    "zh": "空气的"
+  },
+  {
+    "en": "winged",
+    "zh": "翼受伤的"
+  },
+  {
+    "en": "muse",
+    "zh": "冥想"
+  },
+  {
+    "en": "athletics",
+    "zh": "体育运动"
+  },
+  {
+    "en": "fleet",
+    "zh": "敏捷的"
+  },
+  {
+    "en": "pilgrim",
+    "zh": "旅行者"
+  },
+  {
+    "en": "harmonic",
+    "zh": "音乐般的"
+  },
+  {
+    "en": "pump",
+    "zh": "上下运动"
+  },
+  {
+    "en": "nomadic",
+    "zh": "游牧生活的"
+  },
+  {
+    "en": "persevere",
+    "zh": "坚持"
+  },
+  {
+    "en": "sap",
+    "zh": "活力"
+  },
+  {
+    "en": "placid",
+    "zh": "平静的"
+  },
+  {
+    "en": "eater",
+    "zh": "生吃的水果"
+  },
+  {
+    "en": "halve",
+    "zh": "对半分享"
+  },
+  {
+    "en": "pessimism",
+    "zh": "悲观情绪"
+  },
+  {
+    "en": "leap",
+    "zh": "跳跃"
+  },
+  {
+    "en": "suspense",
+    "zh": "焦虑"
+  },
+  {
+    "en": "psychic",
+    "zh": "精神的"
+  },
+  {
+    "en": "corporal",
+    "zh": "身体的"
+  },
+  {
+    "en": "joyous",
+    "zh": "快乐的"
+  },
+  {
+    "en": "devotee",
+    "zh": "爱好者"
+  },
+  {
+    "en": "compose",
+    "zh": "写作"
+  },
+  {
+    "en": "insane",
+    "zh": "患精神病的"
+  },
+  {
+    "en": "relish",
+    "zh": "爱好"
+  },
+  {
+    "en": "promenade",
+    "zh": "散步"
+  },
+  {
+    "en": "jumper",
+    "zh": "跳跃者"
+  },
+  {
+    "en": "lunatic",
+    "zh": "精神错乱的"
+  },
+  {
+    "en": "grocer",
+    "zh": "食品商"
+  },
+  {
+    "en": "penchant",
+    "zh": "爱好"
+  },
+  {
+    "en": "pep",
+    "zh": "活力"
+  },
+  {
+    "en": "registrar",
+    "zh": "记录者"
+  },
+  {
+    "en": "vulnerable",
+    "zh": "易受伤害的"
+  },
+  {
+    "en": "widespread",
+    "zh": "充分伸展的"
+  },
+  {
+    "en": "vigilant",
+    "zh": "注意的"
+  },
+  {
+    "en": "dope",
+    "zh": "麻醉药物"
+  },
+  {
+    "en": "spirited",
+    "zh": "有精神的"
+  },
+  {
+    "en": "sanitation",
+    "zh": "卫生"
+  },
+  {
+    "en": "liking",
+    "zh": "爱好"
+  },
+  {
+    "en": "shorthand",
+    "zh": "记录文字"
+  },
+  {
+    "en": "inert",
+    "zh": "无活力的"
+  },
+  {
+    "en": "piping",
+    "zh": "平静的"
+  },
+  {
+    "en": "snap",
+    "zh": "活力"
+  },
+  {
+    "en": "posting",
+    "zh": "记录"
+  },
+  {
+    "en": "edible",
+    "zh": "食品"
+  },
+  {
+    "en": "projector",
+    "zh": "计划人"
+  },
+  {
+    "en": "apathy",
+    "zh": "无兴趣"
+  },
+  {
+    "en": "gust",
+    "zh": "爱好"
+  },
+  {
+    "en": "goodwill",
+    "zh": "善意"
+  },
+  {
+    "en": "literary",
+    "zh": "从事写作的"
+  },
+  {
+    "en": "transcript",
+    "zh": "官方记录"
+  },
+  {
+    "en": "merry",
+    "zh": "快乐的"
+  },
+  {
+    "en": "tramp",
+    "zh": "重步行走"
+  },
+  {
+    "en": "saturate",
+    "zh": "饱和脂肪酸"
+  },
+  {
+    "en": "consistent",
+    "zh": "坚持的"
+  },
+  {
+    "en": "incline",
+    "zh": "爱好"
+  },
+  {
+    "en": "serene",
+    "zh": "平静"
+  },
+  {
+    "en": "habitual",
+    "zh": "习惯的"
+  },
+  {
+    "en": "heartland",
+    "zh": "心脏地区"
+  },
+  {
+    "en": "muscular",
+    "zh": "肌肉发达的"
+  },
+  {
+    "en": "slumber",
+    "zh": "睡眠"
+  },
+  {
+    "en": "native",
+    "zh": "自然的"
+  },
+  {
+    "en": "lookout",
+    "zh": "注意"
+  },
+  {
+    "en": "zest",
+    "zh": "兴趣"
+  },
+  {
+    "en": "slate",
+    "zh": "记录"
+  },
+  {
+    "en": "compelling",
+    "zh": "激发兴趣的"
+  },
+  {
+    "en": "folk",
+    "zh": "家人"
+  },
+  {
+    "en": "resurrect",
+    "zh": "恢复"
+  },
+  {
+    "en": "angler",
+    "zh": "钓鱼"
+  },
+  {
+    "en": "seductive",
+    "zh": "引人注意的"
+  },
+  {
+    "en": "lifeless",
+    "zh": "无生命的"
+  },
+  {
+    "en": "nurture",
+    "zh": "营养物"
+  },
+  {
+    "en": "energetic",
+    "zh": "精力充沛的"
+  },
+  {
+    "en": "regime",
+    "zh": "生活制度"
+  },
+  {
+    "en": "stitch",
+    "zh": "疼痛"
+  },
+  {
+    "en": "watchful",
+    "zh": "注意的"
+  },
+  {
+    "en": "welfare",
+    "zh": "幸福"
+  },
+  {
+    "en": "insistence",
+    "zh": "坚持"
+  },
+  {
+    "en": "refresh",
+    "zh": "使恢复"
+  },
+  {
+    "en": "being",
+    "zh": "生命"
+  },
+  {
+    "en": "loosen",
+    "zh": "放松"
+  },
+  {
+    "en": "digestive",
+    "zh": "消化的"
+  },
+  {
+    "en": "sportsman",
+    "zh": "运动员"
+  },
+  {
+    "en": "unmarked",
+    "zh": "未被注意的"
+  },
+  {
+    "en": "itinerary",
+    "zh": "旅行指南"
+  },
+  {
+    "en": "hop",
+    "zh": "跳跃"
+  },
+  {
+    "en": "ghostly",
+    "zh": "精神的"
+  },
+  {
+    "en": "pictorial",
+    "zh": "绘画的"
+  },
+  {
+    "en": "nibble",
+    "zh": "少量食物"
+  },
+  {
+    "en": "robust",
+    "zh": "健康的"
+  },
+  {
+    "en": "digestion",
+    "zh": "消化力"
+  },
+  {
+    "en": "voyage",
+    "zh": "旅行"
+  },
+  {
+    "en": "dedicated",
+    "zh": "专注的"
+  },
+  {
+    "en": "adhere",
+    "zh": "坚持"
+  },
+  {
+    "en": "propensity",
+    "zh": "爱好"
+  },
+  {
+    "en": "melody",
+    "zh": "美妙音乐"
+  },
+  {
+    "en": "dormant",
+    "zh": "睡眠状态的"
+  },
+  {
+    "en": "swift",
+    "zh": "敏捷的"
+  },
+  {
+    "en": "potency",
+    "zh": "力量"
+  },
+  {
+    "en": "airy",
+    "zh": "空气的"
+  },
+  {
+    "en": "freshwater",
+    "zh": "江河湖泊的"
+  },
+  {
+    "en": "skeleton",
+    "zh": "骨骼"
+  },
+  {
+    "en": "remedial",
+    "zh": "治疗的"
+  },
+  {
+    "en": "sickness",
+    "zh": "疾病"
+  },
+  {
+    "en": "handy",
+    "zh": "敏捷的"
+  },
+  {
+    "en": "kinetic",
+    "zh": "运动的"
+  },
+  {
+    "en": "graphic",
+    "zh": "绘画似的"
+  },
+  {
+    "en": "waive",
+    "zh": "不坚持要求"
+  },
+  {
+    "en": "nutrient",
+    "zh": "营养的"
+  },
+  {
+    "en": "cereal",
+    "zh": "谷类食品"
+  },
+  {
+    "en": "sleeper",
+    "zh": "睡眠者"
+  },
+  {
+    "en": "astronaut",
+    "zh": "太空旅行者"
+  },
+  {
+    "en": "sporting",
+    "zh": "喜好运动的"
+  },
+  {
+    "en": "tickle",
+    "zh": "使快乐"
+  },
+  {
+    "en": "medication",
+    "zh": "药物治疗"
+  },
+  {
+    "en": "cafe",
+    "zh": "咖啡馆"
+  },
+  {
+    "en": "vigorous",
+    "zh": "精力充沛的"
+  },
+  {
+    "en": "athletic",
+    "zh": "运动的"
+  },
+  {
+    "en": "psyche",
+    "zh": "精神"
+  },
+  {
+    "en": "unaffected",
+    "zh": "自然的"
+  },
+  {
+    "en": "gradient",
+    "zh": "步行的"
+  },
+  {
+    "en": "accustom",
+    "zh": "使习惯于"
+  },
+  {
+    "en": "pal",
+    "zh": "朋友"
+  },
+  {
+    "en": "cleaner",
+    "zh": "清洁工人"
+  },
+  {
+    "en": "jerk",
+    "zh": "肌肉抽搐"
+  },
+  {
+    "en": "recreation",
+    "zh": "休息"
+  },
+  {
+    "en": "marrow",
+    "zh": "活力"
+  },
+  {
+    "en": "naturalist",
+    "zh": "自然主义者"
+  },
+  {
+    "en": "benevolent",
+    "zh": "善意的"
+  },
+  {
+    "en": "skip",
+    "zh": "跳跃"
+  },
+  {
+    "en": "dairy",
+    "zh": "牛奶公司"
+  },
+  {
+    "en": "articulate",
+    "zh": "以关节连接"
+  },
+  {
+    "en": "attentive",
+    "zh": "注意的"
+  },
+  {
+    "en": "temper",
+    "zh": "心情"
+  },
+  {
+    "en": "ethos",
+    "zh": "民族精神"
+  },
+  {
+    "en": "accrue",
+    "zh": "自然增加"
+  },
+  {
+    "en": "recorder",
+    "zh": "记录员"
+  },
+  {
+    "en": "delicacy",
+    "zh": "精美的食品"
+  },
+  {
+    "en": "ozone",
+    "zh": "新鲜的空气"
+  },
+  {
+    "en": "insistent",
+    "zh": "坚持的"
+  },
+  {
+    "en": "unhealthy",
+    "zh": "不健康的"
+  },
+  {
+    "en": "reinstate",
+    "zh": "使恢复"
+  },
+  {
+    "en": "retrieve",
+    "zh": "恢复"
+  },
+  {
+    "en": "interact",
+    "zh": "幕间休息"
+  },
+  {
+    "en": "revival",
+    "zh": "恢复精神"
+  },
+  {
+    "en": "sunny",
+    "zh": "阳光充足的"
+  },
+  {
+    "en": "heed",
+    "zh": "注意"
+  },
+  {
+    "en": "tempo",
+    "zh": "速度"
+  },
+  {
+    "en": "renewable",
+    "zh": "可恢复的"
+  },
+  {
+    "en": "renovate",
+    "zh": "使恢复活力"
+  },
+  {
+    "en": "campus",
+    "zh": "大学生活"
+  },
+  {
+    "en": "projection",
+    "zh": "计划"
+  },
+  {
+    "en": "needy",
+    "zh": "生活艰苦的"
+  },
+  {
+    "en": "patriotism",
+    "zh": "爱国精神"
+  },
+  {
+    "en": "fortunate",
+    "zh": "幸福的"
+  },
+  {
+    "en": "persistent",
+    "zh": "坚持的"
+  },
+  {
+    "en": "wooded",
+    "zh": "树木繁茂的"
+  },
+  {
+    "en": "hefty",
+    "zh": "肌肉发达的"
+  },
+  {
+    "en": "revive",
+    "zh": "恢复精神"
+  },
+  {
+    "en": "bakery",
+    "zh": "面包店"
+  },
+  {
+    "en": "greasy",
+    "zh": "含脂肪多的"
+  },
+  {
+    "en": "planner",
+    "zh": "计划者"
+  },
+  {
+    "en": "fisherman",
+    "zh": "钓鱼者"
+  },
+  {
+    "en": "ginger",
+    "zh": "精力"
+  },
+  {
+    "en": "regain",
+    "zh": "恢复"
+  },
+  {
+    "en": "pacific",
+    "zh": "爱好和平的"
+  },
+  {
+    "en": "buddy",
+    "zh": "好朋友"
+  },
+  {
+    "en": "zip",
+    "zh": "使增加活力"
+  },
+  {
+    "en": "vein",
+    "zh": "血管"
+  },
+  {
+    "en": "sentiment",
+    "zh": "情绪"
+  },
+  {
+    "en": "tolerate",
+    "zh": "有耐力"
+  },
+  {
+    "en": "genius",
+    "zh": "精神"
+  },
+  {
+    "en": "weird",
+    "zh": "超自然的"
+  },
+  {
+    "en": "unnoticed",
+    "zh": "不被注意的"
+  },
+  {
+    "en": "cardiac",
+    "zh": "心脏病患者"
+  },
+  {
+    "en": "sunlight",
+    "zh": "太阳光"
+  },
+  {
+    "en": "livelihood",
+    "zh": "生活"
+  },
+  {
+    "en": "liver",
+    "zh": "生活者"
+  },
+  {
+    "en": "cling",
+    "zh": "坚持"
+  },
+  {
+    "en": "bounce",
+    "zh": "跳跃"
+  },
+  {
+    "en": "memorial",
+    "zh": "记忆的"
+  },
+  {
+    "en": "peacefully",
+    "zh": "平静地"
+  },
+  {
+    "en": "tuck",
+    "zh": "活力"
+  },
+  {
+    "en": "obscene",
+    "zh": "海洋的"
+  },
+  {
+    "en": "remedy",
+    "zh": "药物"
+  },
+  {
+    "en": "unnatural",
+    "zh": "不自然的"
+  },
+  {
+    "en": "dynamic",
+    "zh": "有活力的"
+  },
+  {
+    "en": "equitable",
+    "zh": "平衡法的"
+  },
+  {
+    "en": "persist",
+    "zh": "坚持"
+  },
+  {
+    "en": "redeem",
+    "zh": "恢复"
+  },
+  {
+    "en": "log",
+    "zh": "记录"
+  },
+  {
+    "en": "grease",
+    "zh": "脂肪"
+  },
+  {
+    "en": "beam",
+    "zh": "微笑"
+  },
+  {
+    "en": "lifestyle",
+    "zh": "生活方式"
+  },
+  {
+    "en": "blueprint",
+    "zh": "计划"
+  },
+  {
+    "en": "hygiene",
+    "zh": "卫生保健"
+  },
+  {
+    "en": "stew",
+    "zh": "使焦虑"
+  },
+  {
+    "en": "recess",
+    "zh": "休息"
+  },
+  {
+    "en": "crumb",
+    "zh": "面包屑"
+  },
+  {
+    "en": "sandwich",
+    "zh": "夹心面包"
+  },
+  {
+    "en": "regardless",
+    "zh": "不注意"
+  },
+  {
+    "en": "anatomy",
+    "zh": "骨骼"
+  },
+  {
+    "en": "chronicle",
+    "zh": "记录"
+  },
+  {
+    "en": "everyday",
+    "zh": "日常的"
+  },
+  {
+    "en": "companion",
+    "zh": "朋友"
+  },
+  {
+    "en": "vault",
+    "zh": "跳跃"
+  },
+  {
+    "en": "mentality",
+    "zh": "精神力"
+  },
+  {
+    "en": "pantry",
+    "zh": "食品室"
+  },
+  {
+    "en": "revert",
+    "zh": "恢复"
+  },
+  {
+    "en": "imbalance",
+    "zh": "不平衡"
+  },
+  {
+    "en": "sharpen",
+    "zh": "使敏捷"
+  },
+  {
+    "en": "friction",
+    "zh": "摩擦治疗"
+  },
+  {
+    "en": "readiness",
+    "zh": "敏捷"
+  },
+  {
+    "en": "serving",
+    "zh": "一份食物"
+  },
+  {
+    "en": "crusade",
+    "zh": "改革运动"
+  },
+  {
+    "en": "chalk",
+    "zh": "记录"
+  },
+  {
+    "en": "caravan",
+    "zh": "旅行队"
+  },
+  {
+    "en": "customary",
+    "zh": "习惯的"
+  },
+  {
+    "en": "accustomed",
+    "zh": "习惯了的"
+  },
+  {
+    "en": "aerial",
+    "zh": "空气的"
+  },
+  {
+    "en": "loaf",
+    "zh": "一条面包"
+  },
+  {
+    "en": "pastoral",
+    "zh": "田园生活的"
+  },
+  {
+    "en": "retention",
+    "zh": "记忆"
+  },
+  {
+    "en": "mattress",
+    "zh": "空气垫"
+  },
+  {
+    "en": "velocity",
+    "zh": "速度"
+  },
+  {
+    "en": "playground",
+    "zh": "运动场"
+  },
+  {
+    "en": "agitation",
+    "zh": "焦虑"
+  },
+  {
+    "en": "usage",
+    "zh": "习惯"
+  },
+  {
+    "en": "pip",
+    "zh": "身体不适"
+  },
+  {
+    "en": "vigour",
+    "zh": "精力"
+  },
+  {
+    "en": "cuisine",
+    "zh": "烹饪"
+  },
+  {
+    "en": "basics",
+    "zh": "基础训练"
+  },
+  {
+    "en": "meditation",
+    "zh": "冥想"
+  },
+  {
+    "en": "evenly",
+    "zh": "平衡地"
+  },
+  {
+    "en": "pickup",
+    "zh": "恢复健康"
+  },
+  {
+    "en": "toast",
+    "zh": "烤面包"
+  },
+  {
+    "en": "deforest",
+    "zh": "滥伐森林"
+  },
+  {
+    "en": "vigor",
+    "zh": "精力"
+  },
+  {
+    "en": "softball",
+    "zh": "垒球运动"
+  },
+  {
+    "en": "traveler",
+    "zh": "旅行者"
+  },
+  {
+    "en": "beancurd",
+    "zh": "豆腐"
+  },
+  {
+    "en": "protend",
+    "zh": "伸展"
+  },
+  {
+    "en": "vitamine",
+    "zh": "维生素"
+  }
+]

@@ -21,6 +21,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import alertAudioUrl from '../../assets/audio/alert.wav'
 
 import LockBackdrop from '@/components/product/LockBackdrop.vue'
+import LockBubbles from '@/components/product/LockBubbles.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { useConfirm } from '@/composables/useConfirm'
 import {
@@ -317,6 +318,7 @@ onBeforeUnmount(() => {
     <LockBackdrop />
     <div class="lock-glow lock-glow--one" />
     <div class="lock-glow lock-glow--two" />
+    <LockBubbles />
 
     <section class="lock-card">
       <div class="lock-emoji" aria-hidden="true">🧘</div>
