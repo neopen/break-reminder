@@ -41,7 +41,7 @@ const diagnosticsOpen = ref(false)
 const META: Record<ParameterKind, { icon: string; title: string; subtitle: string }> = {
   interval: { icon: '⏱', title: '提醒间隔', subtitle: '多久提醒你起来活动一次' },
   duration: { icon: '🧘', title: '休息时长', subtitle: '锁屏休息倒计时的时长' },
-  schedule: { icon: '🗓', title: '工作时段', subtitle: '只在设定时段内触发提醒' },
+  schedule: { icon: '🗓', title: '工作时段', subtitle: '自动开始与停止提醒的时段' },
   mode: { icon: '🔔', title: '提醒方式', subtitle: '弹窗通知，或全屏强制休息' },
   sound: { icon: '🔊', title: '提示声音', subtitle: '提醒音效与提醒前的预告' },
   dnd: { icon: '🌙', title: '免打扰', subtitle: '午休与自定义时段内不提醒' },
@@ -406,7 +406,8 @@ async function resetToday(): Promise<void> {
                   {{ day.label }}
                 </button>
               </div>
-              <p class="hint">未选中的星期不会触发提醒；跨天时段以开始日为准。</p>
+              <p class="hint">未选中的星期不会自动开启提醒；跨天时段以开始日为准。</p>
+              <p class="hint">该时段仅用于自动开启和停止，手动点击开始不受限制。</p>
             </template>
 
             <!-- 提醒方式 -->

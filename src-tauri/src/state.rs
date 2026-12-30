@@ -63,6 +63,8 @@ pub struct SchedulerState {
     pub skip_streak: AtomicU32,
     /// 「暂停 N 分钟」窗口的结束时刻，窗口内重复点击不叠加顺延。
     pub pause_hold_until: Mutex<Option<DateTime<Local>>>,
+    /// 是否由用户手动启动：手动启动不受工作时段自动停止约束。
+    pub manual_override: AtomicBool,
 }
 
 #[derive(Default)]

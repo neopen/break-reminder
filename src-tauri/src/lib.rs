@@ -134,8 +134,16 @@ pub fn run() {
             scheduler::spawn_resume_watcher(handle.clone());
 
             if auto_start_reminders {
-                if let Err(error) = scheduler::start(handle) {
-                    eprintln!("[scheduler] 开机后自动启动提醒失败: {error}");
+                let within_window = handle
+                    .state::<AppState>()
+                    .config
+                    .lock()
+                    .map(|config| config.is_within_work_window(chrono::Local::now()))
+                    .unwrap_or(false);
+                if within_window {
+                    if let Err(error) = scheduler::start_auto(handle) {
+                        eprintln!("[scheduler] 开机后自动启动提醒失败: {error}");
+                    }
                 }
             }
 

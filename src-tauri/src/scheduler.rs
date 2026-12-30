@@ -100,7 +100,17 @@ pub fn emit_status(app: &AppHandle) {
     crate::tray::refresh_menu(app);
 }
 
+/// 用户手动启动提醒（主界面或托盘）：不受工作时段限制。
 pub fn start(app: &AppHandle) -> Result<(), String> {
+    start_inner(app, true)
+}
+
+/// 自动启动提醒（开机、进入工作时段、解锁）：仅在工作时段内生效。
+pub(crate) fn start_auto(app: &AppHandle) -> Result<(), String> {
+    start_inner(app, false)
+}
+
+fn start_inner(app: &AppHandle, manual: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
     let config = state
         .config
@@ -109,13 +119,18 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
         .clone();
     let now = Local::now();
 
-    // 只在工作时段内启动；免打扰时段不影响该判断。
-    if !config.is_within_work_window(now) {
+    // 工作时段只约束自动启动；手动启动在任何时间都允许。
+    if !manual && !config.is_within_work_window(now) {
         return Err(format!(
             "当前不在工作时段（{}–{}），提醒未启动",
             config.start_time, config.end_time
         ));
     }
+
+    state
+        .scheduler
+        .manual_override
+        .store(manual, Ordering::SeqCst);
 
     // 手动启动提醒视为取消「今天不再提醒」。
     if let Ok(mut slot) = state.paused_until.lock() {
@@ -147,6 +162,7 @@ pub fn start(app: &AppHandle) -> Result<(), String> {
 
 pub fn stop(app: &AppHandle) {
     let state = app.state::<AppState>();
+    state.scheduler.manual_override.store(false, Ordering::SeqCst);
     state.scheduler.running.store(false, Ordering::SeqCst);
     state.scheduler.generation.fetch_add(1, Ordering::SeqCst);
 
@@ -182,6 +198,14 @@ pub fn pause_today(app: &AppHandle) -> Result<(), String> {
     stop(app);
     crate::logger::log("info", "今天不再提醒，将在次日零点恢复");
     Ok(())
+}
+
+/// 当前提醒是否由用户手动启动（不受工作时段自动启停约束）。
+fn is_manual(app: &AppHandle) -> bool {
+    app.state::<AppState>()
+        .scheduler
+        .manual_override
+        .load(Ordering::SeqCst)
 }
 
 /// 当前是否处于「今天不再提醒」状态；暂停到期后自动清除标记。
@@ -239,7 +263,7 @@ pub fn apply_config(app: &AppHandle, config: AppConfig) -> Result<AppConfig, Str
     if state.scheduler.running.load(Ordering::SeqCst) {
         if normalized.interval_minutes != previous_interval {
             let now = Local::now();
-            if normalized.is_within_work_window(now) {
+            if normalized.is_within_work_window(now) || is_manual(app) {
                 schedule_next(app, &normalized, now);
             } else {
                 stop(app);
@@ -558,8 +582,9 @@ pub fn spawn_resume_watcher(app: AppHandle) {
                 continue;
             }
 
-            // 离开工作时段后立即停止提醒，避免显示跨天的大倒计时。
-            if !within {
+            // 离开工作时段后自动停止提醒，避免显示跨天的大倒计时；
+            // 用户手动启动的提醒不受工作时段限制，继续运行。
+            if !within && !(running && is_manual(&app)) {
                 if running {
                     stop(&app);
                 }
@@ -579,9 +604,9 @@ pub fn spawn_resume_watcher(app: AppHandle) {
 
             // 进入工作时段且提醒未运行、当前已解锁时，自动开始倒计时。
             if !in_work_window {
-                in_work_window = true;
-                if !locked_now && !running && config.auto_start_reminders {
-                    if let Err(error) = start(&app) {
+                in_work_window = within;
+                if !locked_now && !running && within && config.auto_start_reminders {
+                    if let Err(error) = start_auto(&app) {
                         eprintln!("[scheduler] 进入工作时段后自动启动提醒失败: {error}");
                     }
                 }
@@ -617,9 +642,9 @@ pub fn spawn_resume_watcher(app: AppHandle) {
                 .load(Ordering::SeqCst);
             if running {
                 restart_interval(&app, &config, now);
-            } else if config.auto_start_reminders {
+            } else if within && config.auto_start_reminders {
                 // 解锁后提醒未运行（例如休眠期间停止或此前未启动）时，自动开始倒计时。
-                if let Err(error) = start(&app) {
+                if let Err(error) = start_auto(&app) {
                     eprintln!("[scheduler] 解锁后自动启动提醒失败: {error}");
                 }
             }
@@ -651,8 +676,8 @@ fn handle_resume(app: &AppHandle, locked: bool) {
         return;
     }
 
-    // 非工作时段不启动提醒；若正在运行则直接停止。
-    if !config.is_within_work_window(now) {
+    // 非工作时段不自动启动提醒；若正在运行且非手动启动则直接停止。
+    if !config.is_within_work_window(now) && !is_manual(app) {
         if running {
             stop(app);
         }
@@ -662,8 +687,8 @@ fn handle_resume(app: &AppHandle, locked: bool) {
     if running {
         // 休眠时间不计入提醒间隔，从唤醒时刻重新计时。
         restart_interval(app, &config, now);
-    } else if config.auto_start_reminders {
-        if let Err(error) = start(app) {
+    } else if config.is_within_work_window(now) && config.auto_start_reminders {
+        if let Err(error) = start_auto(app) {
             eprintln!("[scheduler] 休眠唤醒后自动启动提醒失败: {error}");
         }
     }
@@ -748,7 +773,7 @@ async fn run_loop(app: AppHandle, generation: u64) {
         // 休眠期间计时暂停：唤醒后不补发提醒，直接重新开始一个完整间隔。
         if (woke_at - sleep_started).num_milliseconds() > wait_ms + RESUME_GAP_MS {
             let config = current_config(&app);
-            if config.is_within_work_window(woke_at) {
+            if config.is_within_work_window(woke_at) || is_manual(&app) {
                 restart_interval(&app, &config, woke_at);
             } else {
                 stop(&app);
@@ -769,7 +794,7 @@ async fn run_loop(app: AppHandle, generation: u64) {
                 let cfg = current_config(&app);
                 if !is_system_locked()
                     && !cfg.do_not_disturb.is_active(woke_at.time())
-                    && cfg.is_within_work_window(woke_at)
+                    && (cfg.is_within_work_window(woke_at) || is_manual(&app))
                 {
                     let seconds = (next - woke_at).num_seconds().clamp(1, 60) as u32;
                     if let Err(error) = app
@@ -819,7 +844,7 @@ async fn run_loop(app: AppHandle, generation: u64) {
             continue;
         }
 
-        if !config.is_within_work_window(now) {
+        if !config.is_within_work_window(now) && !is_manual(&app) {
             stop(&app);
             break;
         }
