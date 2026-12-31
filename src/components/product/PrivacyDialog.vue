@@ -50,11 +50,11 @@ async function openContact(): Promise<void> {
     <article class="policy">
       <p class="policy__lead">
         感谢使用 Breakly（别坐了）。本承诺说明应用在你使用过程中如何处理信息。核心原则很简单：
-        <strong>你的设置和打卡数据只保存在本机，我们不会收集或上传。</strong>
+        <strong>你的设置和打卡数据只保存在本机，不会收集或上传。</strong>
       </p>
 
       <section>
-        <h3>1. 我们处理的信息</h3>
+        <h3>1. 处理的信息</h3>
         <p>应用仅在本机处理以下数据，用于提供提醒与统计功能：</p>
         <ul>
           <li>提醒设置：提醒间隔、休息时长、工作时段、免打扰时段、提醒方式、声音开关等；</li>
@@ -62,7 +62,7 @@ async function openContact(): Promise<void> {
           <li>系统偏好：开机启动、自启动提醒、系统锁屏等开关状态。</li>
         </ul>
         <p>
-          我们<strong>不收集</strong>姓名、账号、手机号、位置、通讯录、剪贴板、设备标识、使用行为分析或任何可识别个人身份的信息，也不包含广告或第三方统计
+          <strong>不收集</strong>姓名、账号、手机号、位置、通讯录、剪贴板、设备标识、使用行为分析或任何可识别个人身份的信息，也不包含广告或第三方统计
           SDK。
         </p>
       </section>
@@ -81,7 +81,7 @@ async function openContact(): Promise<void> {
         <p>应用仅在以下场景访问网络，且不会附带你的设置或打卡数据：</p>
         <ul>
           <li>检查更新：访问 GitHub Releases 获取版本信息；</li>
-          <li>在线反馈、关于我们、在线工具：通过系统默认浏览器打开对应网页；</li>
+          <li>在线反馈、关于我、在线工具：通过系统默认浏览器打开对应网页；</li>
           <li>发送邮件：调用系统默认邮件客户端，邮件内容由你自行决定。</li>
         </ul>
       </section>
@@ -125,13 +125,13 @@ async function openContact(): Promise<void> {
       </section>
 
       <section>
-        <h3>9. 联系我们</h3>
+        <h3>9. 联系我</h3>
         <p>
           如对本承诺有任何疑问，可通过邮件
           <button type="button" class="policy__link" @click="openContact">
             {{ CONTACT_EMAIL }}
           </button>
-          或通过应用「系统与统计 → 帮助与反馈」中的「功能反馈」与我们联系。
+          或通过应用「系统与统计 → 帮助与反馈」中的「功能反馈」与我联系。
         </p>
       </section>
 

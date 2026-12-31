@@ -109,7 +109,7 @@ async function installUpdate(): Promise<void> {
 
     <div class="about-bar__center">
       <button type="button" class="about-bar__link" @click="openLink('https://helpenx.com/')">
-        关于我们
+        关于我
       </button>
       <span class="about-bar__sep" aria-hidden="true">·</span>
       <button type="button" class="about-bar__link" @click="openLink('https://helpoke.com/')">
