@@ -14,10 +14,23 @@
  * limitations under the License.
  */
 
-import { createApp } from 'vue'
+import { createApp, watch } from 'vue'
 
+import { locale, t } from './i18n'
 import LockView from './views/LockView.vue'
 import './styles/tokens.css'
 import './styles/lock.css'
 
+/** 同步锁屏页标题与 Vue 挂载前的启动画面文案 */
+function syncLockTexts(): void {
+  document.title = t('lock.documentTitle')
+  const eyebrow = document.querySelector<HTMLElement>('#lock-boot-eyebrow')
+  const title = document.querySelector<HTMLElement>('#lock-boot-title')
+  const hint = document.querySelector<HTMLElement>('#lock-boot-hint')
+  if (eyebrow) eyebrow.textContent = t('lock.bootEyebrow')
+  if (title) title.textContent = t('lock.bootTitle')
+  if (hint) hint.textContent = t('lock.bootHint')
+}
+
+watch(locale, syncLockTexts, { immediate: true })
 createApp(LockView).mount('#lock-app')

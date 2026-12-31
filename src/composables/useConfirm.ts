@@ -16,6 +16,8 @@
 
 import { ref } from 'vue'
 
+import { t } from '@/i18n'
+
 export interface ConfirmOptions {
   title: string
   message: string
@@ -36,8 +38,8 @@ let resolver: ((confirmed: boolean) => void) | null = null
 function confirm(options: ConfirmOptions): Promise<boolean> {
   state.value = {
     ...options,
-    confirmText: options.confirmText ?? '确定',
-    cancelText: options.cancelText ?? '取消',
+    confirmText: options.confirmText ?? t('common.confirm'),
+    cancelText: options.cancelText ?? t('common.cancel'),
     tone: options.tone ?? 'warn',
   }
 

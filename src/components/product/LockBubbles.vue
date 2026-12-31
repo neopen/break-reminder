@@ -15,9 +15,10 @@
  * limitations under the License.
  */
 
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import wordList from '@/data/bubbleWords.json'
+import { useI18n } from '@/i18n'
 
 interface Word {
   en: string
@@ -47,6 +48,9 @@ interface Bubble {
 }
 
 const WORDS: readonly Word[] = wordList
+const { locale } = useI18n()
+/** 单词表为英文单词 + 中文释义，仅中文环境展示释义，英文环境只保留气泡爆开动效 */
+const showTranslation = computed(() => locale.value === 'zh-CN')
 
 /** 屏幕上最多同时存在的上升气泡数量（已爆开的不计入） */
 const MAX_ACTIVE_BUBBLES = 5
@@ -304,7 +308,7 @@ onBeforeUnmount(() => {
 
       <div v-else class="bubble-pop" :style="popStyle(bubble)">
         <span class="bubble-burst" />
-        <span class="bubble-translation" :style="translationStyle(bubble)">
+        <span v-if="showTranslation" class="bubble-translation" :style="translationStyle(bubble)">
           {{ bubble.word.zh }}
         </span>
       </div>

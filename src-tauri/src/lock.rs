@@ -19,6 +19,7 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
+use crate::i18n::{current_lang, lock_window_title, tr};
 use crate::keyboard;
 use crate::state::{AppState, LockConfig};
 
@@ -32,10 +33,15 @@ pub fn open(app: &AppHandle, duration_secs: u64, force_lock: bool) -> Result<(),
     let state = app.state::<AppState>();
 
     {
-        let mut config = state
-            .lock_config
-            .lock()
-            .map_err(|_| "锁屏配置状态已损坏".to_string())?;
+        let mut config = state.lock_config.lock().map_err(|_| {
+            let lang = current_lang(app);
+            tr(
+                lang,
+                "锁屏配置状态已损坏",
+                "Break configuration state is corrupted",
+            )
+            .to_string()
+        })?;
         *config = LockConfig {
             duration_secs,
             force_lock,
@@ -103,12 +109,14 @@ pub fn open(app: &AppHandle, duration_secs: u64, force_lock: bool) -> Result<(),
 
 /// 在每个显示器上创建覆盖全屏的提醒窗口，仅主屏获得焦点。
 fn create_windows(app: &AppHandle) -> Result<(), String> {
+    let lang = current_lang(app);
+    let title = lock_window_title(lang);
     let monitors = app.available_monitors().unwrap_or_default();
 
     // 拿不到显示器信息时退化为单窗口全屏。
     if monitors.is_empty() {
         let window = WebviewWindowBuilder::new(app, "lock", WebviewUrl::App("lock.html".into()))
-            .title("健康提醒")
+            .title(title)
             .fullscreen(true)
             .always_on_top(true)
             .decorations(false)
@@ -118,7 +126,10 @@ fn create_windows(app: &AppHandle) -> Result<(), String> {
             .visible(true)
             .background_color(tauri::window::Color(26, 26, 46, 255))
             .build()
-            .map_err(|error| format!("创建锁屏窗口失败: {error}"))?;
+            .map_err(|error| match lang {
+                crate::i18n::Lang::ZhCn => format!("创建锁屏窗口失败: {error}"),
+                crate::i18n::Lang::EnUs => format!("Failed to create break window: {error}"),
+            })?;
 
         let _ = window.show();
         let _ = window.set_focus();
@@ -149,7 +160,7 @@ fn create_windows(app: &AppHandle) -> Result<(), String> {
         let size = monitor.size();
 
         let window = WebviewWindowBuilder::new(app, label, WebviewUrl::App("lock.html".into()))
-            .title("健康提醒")
+            .title(title)
             .always_on_top(true)
             .decorations(false)
             .skip_taskbar(true)
@@ -157,7 +168,10 @@ fn create_windows(app: &AppHandle) -> Result<(), String> {
             .visible(false)
             .background_color(tauri::window::Color(26, 26, 46, 255))
             .build()
-            .map_err(|error| format!("创建锁屏窗口失败: {error}"))?;
+            .map_err(|error| match lang {
+                crate::i18n::Lang::ZhCn => format!("创建锁屏窗口失败: {error}"),
+                crate::i18n::Lang::EnUs => format!("Failed to create break window: {error}"),
+            })?;
 
         // 先把窗口挪到目标显示器，再进入全屏。
         // 直接用显示器尺寸铺满会受系统非客户区边框影响，导致屏幕边缘漏出一道背景色。

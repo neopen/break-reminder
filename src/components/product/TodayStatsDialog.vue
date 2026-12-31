@@ -20,6 +20,7 @@ import { storeToRefs } from 'pinia'
 
 import AppButton from '@/components/AppButton.vue'
 import GlassDialog from '@/components/ui/GlassDialog.vue'
+import { useI18n, WEEKDAY_KEYS_SUN_FIRST } from '@/i18n'
 import { useAppStore } from '@/stores/app'
 
 const props = defineProps<{ open: boolean }>()
@@ -27,10 +28,10 @@ const emit = defineEmits<{ (event: 'update:open', value: boolean): void }>()
 
 const store = useAppStore()
 const { stats, history } = storeToRefs(store)
+const { t } = useI18n()
 
 const RING_RADIUS = 88
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS
-const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 
 const dailyTarget = computed(() => Math.max(1, stats.value.dailyTarget))
 const todayCount = computed(() => stats.value.todayCount)
@@ -75,7 +76,7 @@ const lastSevenDays = computed(() => {
 
     return {
       key,
-      weekday: WEEKDAYS[date.getDay()],
+      weekday: t(WEEKDAY_KEYS_SUN_FIRST[date.getDay()]),
       count,
       height: Math.min(100, (count / dailyTarget.value) * 100),
       isToday: index === 6,
@@ -98,14 +99,14 @@ function close(): void {
 <template>
   <GlassDialog
     :open="open"
-    title="今日活动"
-    subtitle="每一次起身活动，都值得被记录"
+    :title="t('today.title')"
+    :subtitle="t('today.subtitle')"
     icon="📊"
     @update:open="emit('update:open', $event)"
   >
     <div class="today">
       <div class="gauge">
-        <svg class="gauge__svg" viewBox="0 0 220 220" role="img" aria-label="今日活动完成度">
+        <svg class="gauge__svg" viewBox="0 0 220 220" role="img" :aria-label="t('today.gaugeAria')">
           <defs>
             <linearGradient id="today-ring-gradient" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stop-color="#a78bfa" />
@@ -135,7 +136,7 @@ function close(): void {
 
         <div class="gauge__center">
           <strong>{{ todayCount }}</strong>
-          <span>目标 {{ dailyTarget }} 次</span>
+          <span>{{ t('today.target', { target: dailyTarget }) }}</span>
           <em>{{ percent }}%</em>
         </div>
       </div>
@@ -145,22 +146,24 @@ function close(): void {
           <strong
             >{{ todayCount }}<small>/{{ dailyTarget }}</small></strong
           >
-          <span>今日完成</span>
+          <span>{{ t('today.completed') }}</span>
         </div>
         <div class="metric">
           <strong>{{ stats.weeklyRate }}%</strong>
-          <span>本周完成率</span>
+          <span>{{ t('today.weeklyRate') }}</span>
         </div>
         <div class="metric">
-          <strong>{{ stats.continuousDays }}<small>天</small></strong>
-          <span>连续打卡</span>
+          <strong
+            >{{ stats.continuousDays }}<small>{{ t('common.days') }}</small></strong
+          >
+          <span>{{ t('today.streak') }}</span>
         </div>
       </div>
 
       <section class="trend">
         <header class="trend__head">
-          <span>近 7 天</span>
-          <span class="trend__goal">目标 {{ dailyTarget }} 次/天</span>
+          <span>{{ t('today.last7') }}</span>
+          <span class="trend__goal">{{ t('today.goalPerDay', { target: dailyTarget }) }}</span>
         </header>
 
         <div class="bars">
@@ -169,7 +172,7 @@ function close(): void {
             :key="day.key"
             class="bar"
             :class="{ 'bar--today': day.isToday }"
-            :title="`${day.key} · ${day.count} 次活动`"
+            :title="t('today.barTitle', { date: day.key, count: day.count })"
           >
             <span class="bar__value">{{ day.count > 0 ? day.count : '' }}</span>
             <div class="bar__track">
@@ -179,14 +182,14 @@ function close(): void {
                 :style="{ height: `${day.height}%` }"
               />
             </div>
-            <span class="bar__label">{{ day.isToday ? '今天' : day.weekday }}</span>
+            <span class="bar__label">{{ day.isToday ? t('today.todayLabel') : day.weekday }}</span>
           </div>
         </div>
       </section>
     </div>
 
     <template #footer>
-      <AppButton variant="secondary" block @click="close">完成</AppButton>
+      <AppButton variant="secondary" block @click="close">{{ t('common.done') }}</AppButton>
     </template>
   </GlassDialog>
 </template>

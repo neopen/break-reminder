@@ -19,6 +19,9 @@ export type NotificationType = 'desktop' | 'lock'
 /** 界面主题；锁屏页始终使用深色 */
 export type ThemeMode = 'dark' | 'light' | 'system'
 
+/** 界面语言设置；system 跟随操作系统 */
+export type LanguageSetting = 'system' | 'zh-CN' | 'en-US'
+
 export interface TimeRange {
   start: string
   end: string
@@ -58,6 +61,8 @@ export interface AppConfig {
   progressiveBreak: boolean
   /** 界面主题 */
   theme: ThemeMode
+  /** 界面语言 */
+  language: LanguageSetting
   /** 提示音音量 0–100 */
   soundVolume: number
   /** 提示音渐入时长（毫秒） */

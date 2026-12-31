@@ -23,6 +23,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 
 use crate::config::{AppConfig, NotificationType};
+use crate::i18n::{current_lang, resolve_config, tr, Lang};
 use crate::lock;
 use crate::state::{AppState, LockOutcome};
 use crate::stats::Stats;
@@ -112,19 +113,26 @@ pub(crate) fn start_auto(app: &AppHandle) -> Result<(), String> {
 
 fn start_inner(app: &AppHandle, manual: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
+    let lang = current_lang(app);
     let config = state
         .config
         .lock()
-        .map_err(|_| "配置状态已损坏".to_string())?
+        .map_err(|_| tr(lang, "配置状态已损坏", "Configuration state is corrupted").to_string())?
         .clone();
     let now = Local::now();
 
     // 工作时段只约束自动启动；手动启动在任何时间都允许。
     if !manual && !config.is_within_work_window(now) {
-        return Err(format!(
-            "当前不在工作时段（{}–{}），提醒未启动",
-            config.start_time, config.end_time
-        ));
+        return Err(match lang {
+            Lang::ZhCn => format!(
+                "当前不在工作时段（{}–{}），提醒未启动",
+                config.start_time, config.end_time
+            ),
+            Lang::EnUs => format!(
+                "Outside work hours ({}–{}); reminders were not started",
+                config.start_time, config.end_time
+            ),
+        });
     }
 
     state
@@ -149,13 +157,15 @@ fn start_inner(app: &AppHandle, manual: bool) -> Result<(), String> {
         .scheduler
         .next_at
         .lock()
-        .map_err(|_| "调度状态已损坏".to_string())? = Some(next);
+        .map_err(|_| tr(lang, "调度状态已损坏", "Scheduler state is corrupted").to_string())? =
+        Some(next);
 
     let generation = state.scheduler.generation.fetch_add(1, Ordering::SeqCst) + 1;
-    crate::logger::log(
-        "info",
-        &format!("提醒已启动，下次 {}", next.format("%H:%M")),
-    );
+    let start_message = match lang {
+        Lang::ZhCn => format!("提醒已启动，下次 {}", next.format("%H:%M")),
+        Lang::EnUs => format!("Reminders started, next at {}", next.format("%H:%M")),
+    };
+    crate::logger::log("info", &start_message);
     emit_status(app);
     spawn_loop(app.clone(), generation);
     Ok(())
@@ -180,7 +190,8 @@ pub fn stop(app: &AppHandle) {
     }
 
     lock::close(app);
-    crate::logger::log("info", "提醒已停止");
+    let lang = current_lang(app);
+    crate::logger::log("info", tr(lang, "提醒已停止", "Reminders stopped"));
     emit_status(app);
 }
 
@@ -194,14 +205,22 @@ pub fn pause_today(app: &AppHandle) -> Result<(), String> {
         .and_then(|naive| Local.from_local_datetime(&naive).single())
         .unwrap_or_else(|| now + Duration::days(1));
 
+    let lang = current_lang(app);
     app.state::<AppState>()
         .paused_until
         .lock()
-        .map_err(|_| "暂停状态已损坏".to_string())?
+        .map_err(|_| tr(lang, "暂停状态已损坏", "Pause state is corrupted").to_string())?
         .replace(tomorrow);
 
     stop(app);
-    crate::logger::log("info", "今天不再提醒，将在次日零点恢复");
+    crate::logger::log(
+        "info",
+        tr(
+            lang,
+            "今天不再提醒，将在次日零点恢复",
+            "Paused for today; resumes at midnight",
+        ),
+    );
     Ok(())
 }
 
@@ -257,19 +276,21 @@ fn break_duration_secs(app: &AppHandle, config: &AppConfig) -> u64 {
 pub fn apply_config(app: &AppHandle, config: AppConfig) -> Result<AppConfig, String> {
     let normalized = config.normalize();
 
+    let lang = resolve_config(&normalized);
     let previous_interval = {
         let state = app.state::<AppState>();
-        let mut slot = state
-            .config
-            .lock()
-            .map_err(|_| "配置状态已损坏".to_string())?;
+        let mut slot = state.config.lock().map_err(|_| {
+            tr(lang, "配置状态已损坏", "Configuration state is corrupted").to_string()
+        })?;
         let previous = slot.interval_minutes;
         *slot = normalized.clone();
         previous
     };
 
     let paths = store::init(app)?;
-    store::save_config(&paths.config, &normalized)?;
+    store::save_config(&paths.config, &normalized, lang)?;
+    // 语言可能已变化，立即同步窗口标题；托盘菜单会在下方 emit_status 时刷新。
+    crate::i18n::sync_window_titles(app);
 
     // 只有修改提醒间隔才重置倒计时；其他参数在下一轮触发时读取新配置。
     let state = app.state::<AppState>();
@@ -293,9 +314,10 @@ pub fn apply_config(app: &AppHandle, config: AppConfig) -> Result<AppConfig, Str
 
 pub fn snooze(app: &AppHandle, minutes: u32) -> Result<(), String> {
     let minutes = minutes.clamp(1, 120);
+    let lang = current_lang(app);
     let state = app.state::<AppState>();
     if !state.scheduler.running.load(Ordering::SeqCst) {
-        return Err("提醒尚未启动".to_string());
+        return Err(tr(lang, "提醒尚未启动", "Reminders are not running").to_string());
     }
     clear_pause_hold(app);
 
@@ -306,7 +328,12 @@ pub fn snooze(app: &AppHandle, minutes: u32) -> Result<(), String> {
             .map(|config| config.force_lock)
             .unwrap_or(false);
         if force {
-            return Err("强制锁屏期间无法稍后提醒".to_string());
+            return Err(tr(
+                lang,
+                "强制锁屏期间无法稍后提醒",
+                "Cannot snooze during a forced break",
+            )
+            .to_string());
         }
 
         if let Some(sender) = take_lock_sender(app) {
@@ -325,9 +352,10 @@ pub fn snooze(app: &AppHandle, minutes: u32) -> Result<(), String> {
 /// 暂停窗口内重复点击不叠加，始终只按一次顺延。
 pub fn pause_for(app: &AppHandle, minutes: u32) -> Result<(), String> {
     let minutes = minutes.clamp(1, 120);
+    let lang = current_lang(app);
     let state = app.state::<AppState>();
     if !state.scheduler.running.load(Ordering::SeqCst) {
-        return Err("提醒尚未启动".to_string());
+        return Err(tr(lang, "提醒尚未启动", "Reminders are not running").to_string());
     }
     if app.get_webview_window("lock").is_some() {
         return Ok(());
@@ -335,11 +363,10 @@ pub fn pause_for(app: &AppHandle, minutes: u32) -> Result<(), String> {
 
     let now = Local::now();
     {
-        let mut hold = state
-            .scheduler
-            .pause_hold_until
-            .lock()
-            .map_err(|_| "调度状态已损坏".to_string())?;
+        let mut hold =
+            state.scheduler.pause_hold_until.lock().map_err(|_| {
+                tr(lang, "调度状态已损坏", "Scheduler state is corrupted").to_string()
+            })?;
         if let Some(until) = *hold {
             if now < until {
                 return Ok(());
@@ -370,9 +397,10 @@ fn clear_pause_hold(app: &AppHandle) {
 }
 
 pub fn skip(app: &AppHandle) -> Result<(), String> {
+    let lang = current_lang(app);
     let state = app.state::<AppState>();
     if !state.scheduler.running.load(Ordering::SeqCst) {
-        return Err("提醒尚未启动".to_string());
+        return Err(tr(lang, "提醒尚未启动", "Reminders are not running").to_string());
     }
     clear_pause_hold(app);
 
@@ -383,7 +411,12 @@ pub fn skip(app: &AppHandle) -> Result<(), String> {
             .map(|config| config.force_lock)
             .unwrap_or(false);
         if force {
-            return Err("强制锁屏期间无法跳过".to_string());
+            return Err(tr(
+                lang,
+                "强制锁屏期间无法跳过",
+                "Cannot skip during a forced break",
+            )
+            .to_string());
         }
 
         if let Some(sender) = take_lock_sender(app) {
@@ -396,7 +429,7 @@ pub fn skip(app: &AppHandle) -> Result<(), String> {
     let config = state
         .config
         .lock()
-        .map_err(|_| "配置状态已损坏".to_string())?
+        .map_err(|_| tr(lang, "配置状态已损坏", "Configuration state is corrupted").to_string())?
         .clone();
     state.scheduler.skip_streak.fetch_add(1, Ordering::SeqCst);
     schedule_next(app, &config, Local::now());
@@ -414,7 +447,8 @@ pub fn resolve_lock(app: &AppHandle, outcome: LockOutcome) {
 /// 立即开始一次休息，不等待下一个提醒周期。
 pub fn rest_now(app: &AppHandle) -> Result<(), String> {
     if app.get_webview_window("lock").is_some() {
-        return Err("休息提醒已经打开了".to_string());
+        let lang = current_lang(app);
+        return Err(tr(lang, "休息提醒已经打开了", "A break is already open").to_string());
     }
 
     let config = current_config(app);
@@ -810,12 +844,17 @@ async fn run_loop(app: AppHandle, generation: u64) {
                     && (cfg.is_within_work_window(woke_at) || is_manual(&app))
                 {
                     let seconds = (next - woke_at).num_seconds().clamp(1, 60) as u32;
-                    if let Err(error) = app
-                        .notification()
-                        .builder()
-                        .title("⏰ 马上就该休息啦")
-                        .body(format!("{seconds} 秒后开始休息，先保存一下手上的工作吧。"))
-                        .show()
+                    let lang = resolve_config(&cfg);
+                    let title = tr(lang, "⏰ 马上就该休息啦", "⏰ Break coming up");
+                    let body = match lang {
+                        Lang::ZhCn => {
+                            format!("{seconds} 秒后开始休息，先保存一下手上的工作吧。")
+                        }
+                        Lang::EnUs => {
+                            format!("Break starts in {seconds}s — save what you are working on.")
+                        }
+                    };
+                    if let Err(error) = app.notification().builder().title(title).body(body).show()
                     {
                         eprintln!("[scheduler] 发送预告通知失败: {error}");
                     }
@@ -894,13 +933,14 @@ async fn run_loop(app: AppHandle, generation: u64) {
         match config.notification_type {
             NotificationType::Desktop => {
                 record_activity(&app);
-                if let Err(error) = app
-                    .notification()
-                    .builder()
-                    .title("🧘 该活动啦！")
-                    .body("站起来走走，伸个懒腰，活动一下筋骨吧！")
-                    .show()
-                {
+                let lang = resolve_config(&config);
+                let title = tr(lang, "🧘 该活动啦！", "🧘 Time to move!");
+                let body = tr(
+                    lang,
+                    "站起来走走，伸个懒腰，活动一下筋骨吧！",
+                    "Stand up, walk around, and stretch your body!",
+                );
+                if let Err(error) = app.notification().builder().title(title).body(body).show() {
                     eprintln!("[scheduler] 发送桌面通知失败: {error}");
                 }
                 let _ = app.emit(
@@ -924,14 +964,20 @@ async fn run_loop(app: AppHandle, generation: u64) {
                             .skip_streak
                             .store(0, Ordering::SeqCst);
                         record_activity(&app);
-                        crate::logger::log("info", "完成一次休息");
+                        let lang = resolve_config(&config);
+                        crate::logger::log("info", tr(lang, "完成一次休息", "Break completed"));
                         if config.system_lock {
                             lock_system();
                         }
                         schedule_next(&app, &config, Local::now());
                     }
                     LockOutcome::Snoozed(minutes) => {
-                        crate::logger::log("info", &format!("稍后 {minutes} 分钟提醒"));
+                        let lang = resolve_config(&config);
+                        let message = match lang {
+                            Lang::ZhCn => format!("稍后 {minutes} 分钟提醒"),
+                            Lang::EnUs => format!("Reminder snoozed for {minutes} min"),
+                        };
+                        crate::logger::log("info", &message);
                         set_next(
                             &app,
                             Local::now() + Duration::minutes(minutes.clamp(1, 120) as i64),
@@ -942,7 +988,8 @@ async fn run_loop(app: AppHandle, generation: u64) {
                             .scheduler
                             .skip_streak
                             .fetch_add(1, Ordering::SeqCst);
-                        crate::logger::log("info", "跳过本次休息");
+                        let lang = resolve_config(&config);
+                        crate::logger::log("info", tr(lang, "跳过本次休息", "Break skipped"));
                         schedule_next(&app, &config, Local::now());
                     }
                     LockOutcome::Cancelled => {
@@ -1661,9 +1708,10 @@ fn store_lock_sender(app: &AppHandle, sender: tokio::sync::oneshot::Sender<LockO
 }
 
 fn save_stats(app: &AppHandle, stats: &Stats) {
+    let lang = current_lang(app);
     match store::init(app) {
         Ok(paths) => {
-            if let Err(error) = store::save_stats(&paths.stats, stats) {
+            if let Err(error) = store::save_stats(&paths.stats, stats, lang) {
                 eprintln!("[scheduler] 保存统计失败: {error}");
             }
         }

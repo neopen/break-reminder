@@ -29,6 +29,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import ParameterSheet from '@/components/ui/ParameterSheet.vue'
 import ToastHost from '@/components/ui/ToastHost.vue'
 import { useToast } from '@/composables/useToast'
+import { useI18n } from '@/i18n'
 import { useAppStore } from '@/stores/app'
 import type { ParameterKind } from '@/types/ui'
 import { describeError } from '@/utils/error'
@@ -43,6 +44,7 @@ const DOWNLOAD_URL = 'https://github.com/neopen/break-reminder/releases/latest'
 const store = useAppStore()
 const { scheduler, stats, statusLabel } = storeToRefs(store)
 const { show } = useToast()
+const { t, locale } = useI18n()
 
 const activeSheet = ref<ParameterKind | null>(null)
 const todayStatsOpen = ref(false)
@@ -58,7 +60,7 @@ async function openOfficialSite(): Promise<void> {
   try {
     await openExternalLink(OFFICIAL_SITE)
   } catch (cause) {
-    show(`打开链接失败：${describeError(cause)}`, 'danger')
+    show(t('app.openSiteError', { error: describeError(cause) }), 'danger')
   }
 }
 
@@ -81,27 +83,23 @@ onMounted(() => {
           <button
             type="button"
             class="topbar__logo"
-            title="访问官网"
-            aria-label="访问官网 breakly.helpoke.com"
+            :title="t('app.siteTitle')"
+            :aria-label="t('app.siteAria')"
             @click="openOfficialSite"
           >
             <BrandLogo />
           </button>
           <span class="topbar__name">
-            别坐了
-            <span class="topbar__name-en">Breakly</span>
+            {{ t('app.brandName') }}
+            <span v-if="locale === 'zh-CN'" class="topbar__name-en">{{ t('app.brandEn') }}</span>
           </span>
           <StatusPill
             :tone="scheduler.running ? 'ok' : 'off'"
             :label="statusLabel"
             :pulse="scheduler.running"
           />
-          <span
-            v-if="!store.desktop"
-            class="topbar__preview"
-            title="浏览器预览，数据仅保存在内存中"
-          >
-            预览
+          <span v-if="!store.desktop" class="topbar__preview" :title="t('app.previewTitle')">
+            {{ t('app.preview') }}
           </span>
         </div>
 
@@ -109,17 +107,24 @@ onMounted(() => {
           <button
             type="button"
             class="metric"
-            title="查看今日活动统计"
+            :title="t('app.todayStatsTitle')"
             @click="todayStatsOpen = true"
           >
-            <span>今日</span>
+            <span>{{ t('app.today') }}</span>
             <strong
               >{{ stats.todayCount }}<small>/{{ stats.dailyTarget }}</small></strong
             >
           </button>
-          <button type="button" class="metric" title="查看打卡日历" @click="streakOpen = true">
-            <span>连续</span>
-            <strong>{{ stats.continuousDays }}<small>天</small></strong>
+          <button
+            type="button"
+            class="metric"
+            :title="t('app.streakTitle')"
+            @click="streakOpen = true"
+          >
+            <span>{{ t('app.streak') }}</span>
+            <strong
+              >{{ stats.continuousDays }}<small>{{ t('common.daysShort') }}</small></strong
+            >
           </button>
           <a
             v-if="!store.desktop"
@@ -127,15 +132,16 @@ onMounted(() => {
             :href="DOWNLOAD_URL"
             target="_blank"
             rel="noopener noreferrer"
-            title="免费下载桌面版（Windows / macOS / Linux）"
+            :title="t('app.downloadTitle')"
           >
-            免费下载<span class="topbar__cta-benefit">，拒绝久坐</span>
+            {{ t('app.downloadCta')
+            }}<span class="topbar__cta-benefit">{{ t('app.downloadBenefit') }}</span>
           </a>
           <button
             type="button"
             class="share"
-            aria-label="分享给同事"
-            title="分享给同事"
+            :aria-label="t('app.shareAria')"
+            :title="t('app.shareAria')"
             @click="shareOpen = true"
           >
             <svg
@@ -158,8 +164,8 @@ onMounted(() => {
           <button
             type="button"
             class="gear"
-            aria-label="系统与统计"
-            title="系统与统计"
+            :aria-label="t('app.systemAria')"
+            :title="t('app.systemAria')"
             @click="openSheet('system')"
           >
             <svg
@@ -296,16 +302,19 @@ onMounted(() => {
 /* ---------- 顶部栏 ---------- */
 .topbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--hc-space-3);
+  gap: 8px var(--hc-space-3);
   padding: 2px 2px 0;
 }
 
 .topbar__brand {
   display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   min-width: 0;
 }
 
@@ -373,10 +382,16 @@ onMounted(() => {
   background: rgba(129, 140, 248, 0.14);
 }
 
+/* 英文文案较长时允许换行，避免顶栏元素相互重叠 */
 .topbar__meta {
   display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
+  max-width: 100%;
+  margin-left: auto;
 }
 
 /* 官网首屏右上角主按钮：仅在浏览器（官网）模式显示 */

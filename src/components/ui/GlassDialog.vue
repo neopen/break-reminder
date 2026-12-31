@@ -17,6 +17,10 @@
 
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
+import { useI18n } from '@/i18n'
+
+const { t } = useI18n()
+
 const props = withDefaults(
   defineProps<{
     open: boolean
@@ -80,7 +84,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               <h2 class="glass__title">{{ title }}</h2>
               <p v-if="subtitle" class="glass__subtitle">{{ subtitle }}</p>
             </div>
-            <button type="button" class="glass__close" aria-label="关闭" @click="close">✕</button>
+            <button
+              type="button"
+              class="glass__close"
+              :aria-label="t('common.close')"
+              @click="close"
+            >
+              ✕
+            </button>
           </header>
 
           <div class="glass__body">

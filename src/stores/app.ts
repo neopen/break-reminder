@@ -22,6 +22,8 @@ import alertAudioUrl from '../../assets/audio/alert.wav'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { isPermissionGranted, requestPermission } from '@tauri-apps/plugin-notification'
 
+import { applyLanguageSetting, t } from '@/i18n'
+
 import {
   getAutostartEnabled,
   getConfig,
@@ -69,6 +71,7 @@ function defaultConfig(): AppConfig {
     activeDays: [0, 1, 2, 3, 4],
     progressiveBreak: true,
     theme: 'system',
+    language: 'system',
     soundVolume: 70,
     soundFadeMs: 2000,
     doNotDisturb: {
@@ -170,6 +173,14 @@ export const useAppStore = defineStore('app', () => {
   watch(() => config.value.theme, applyTheme)
   applyTheme()
 
+  // 语言设置变更后立即切换界面文案，并同步缓存供锁屏窗口使用。
+  watch(
+    () => config.value.language,
+    (setting) => {
+      applyLanguageSetting(setting)
+    },
+  )
+
   let initialized = false
   let savedTimer: number | undefined
   const unlisteners: UnlistenFn[] = []
@@ -193,12 +204,12 @@ export const useAppStore = defineStore('app', () => {
   const nextTimeLabel = computed(() => scheduler.value.nextAt ?? '--:--:--')
 
   const statusLabel = computed(() => {
-    if (scheduler.value.paused) return '今日已暂停'
-    return scheduler.value.running ? '提醒运行中' : '提醒未启动'
+    if (scheduler.value.paused) return t('status.pausedToday')
+    return scheduler.value.running ? t('status.running') : t('status.stopped')
   })
 
   const modeLabel = computed(() =>
-    config.value.notificationType === 'desktop' ? '桌面通知' : '锁屏通知',
+    config.value.notificationType === 'desktop' ? t('status.desktopMode') : t('status.lockMode'),
   )
 
   async function init(): Promise<void> {
@@ -220,6 +231,7 @@ export const useAppStore = defineStore('app', () => {
     if (!desktop) return
 
     await Promise.all([loadConfig(), loadStats(), loadStatus()])
+    applyLanguageSetting(config.value.language)
     await loadAutostart()
     await setupListeners()
 
@@ -257,12 +269,12 @@ export const useAppStore = defineStore('app', () => {
     )
     unlisteners.push(
       await listen<PreNoticeEvent>('reminder-pre', (event) => {
-        show(`${event.payload.seconds} 秒后开始休息，先保存一下手上的工作吧`, 'info', 4000)
+        show(t('store.preNotice', { seconds: event.payload.seconds }), 'info', 4000)
       }),
     )
     unlisteners.push(
       await listen<ReminderPostponedEvent>('reminder-postponed', (event) => {
-        show(`检测到你正在全屏或会议中，提醒已顺延 ${event.payload.minutes} 分钟`, 'warn', 4000)
+        show(t('store.postponed', { minutes: event.payload.minutes }), 'warn', 4000)
       }),
     )
   }
@@ -271,7 +283,7 @@ export const useAppStore = defineStore('app', () => {
     try {
       config.value = await getConfig()
     } catch (cause) {
-      show(`读取设置失败：${describeError(cause)}`, 'danger')
+      show(t('store.loadConfigFailed', { error: describeError(cause) }), 'danger')
     }
   }
 
@@ -293,7 +305,7 @@ export const useAppStore = defineStore('app', () => {
     try {
       history.value = await getDailyRecords()
     } catch (cause) {
-      show(`读取打卡记录失败：${describeError(cause)}`, 'danger')
+      show(t('store.loadHistoryFailed', { error: describeError(cause) }), 'danger')
     }
   }
 
@@ -361,7 +373,7 @@ export const useAppStore = defineStore('app', () => {
       flashSaved()
       return true
     } catch (cause) {
-      show(`保存设置失败：${describeError(cause)}`, 'danger')
+      show(t('store.saveConfigFailed', { error: describeError(cause) }), 'danger')
       return false
     } finally {
       saving.value = false
@@ -382,7 +394,7 @@ export const useAppStore = defineStore('app', () => {
   async function start(): Promise<void> {
     if (!desktop) {
       scheduleLocalReminder(config.value.intervalMinutes)
-      show(`预览模式：提醒已启动，下次提醒 ${scheduler.value.nextAt ?? '--:--:--'}`, 'ok')
+      show(t('store.previewStart', { time: scheduler.value.nextAt ?? '--:--:--' }), 'ok')
       return
     }
     loading.value = true
@@ -390,14 +402,14 @@ export const useAppStore = defineStore('app', () => {
       if (config.value.notificationType === 'desktop') {
         const granted = await ensureNotificationPermission()
         if (!granted) {
-          show('未获得通知权限，提醒仍会启动但不会弹出系统通知', 'warn')
+          show(t('store.notificationDenied'), 'warn')
         }
       }
       await startReminders()
       await loadStatus()
-      show(`提醒已启动，下次提醒 ${scheduler.value.nextAt ?? '--:--:--'}`, 'ok')
+      show(t('store.startSuccess', { time: scheduler.value.nextAt ?? '--:--:--' }), 'ok')
     } catch (cause) {
-      show(`启动提醒失败：${describeError(cause)}`, 'danger')
+      show(t('store.startFailed', { error: describeError(cause) }), 'danger')
     } finally {
       loading.value = false
     }
@@ -413,16 +425,16 @@ export const useAppStore = defineStore('app', () => {
         paused: false,
         pausedUntil: null,
       }
-      show('预览模式：提醒已停止', 'info')
+      show(t('store.previewStopped'), 'info')
       return
     }
     loading.value = true
     try {
       await stopReminders()
       await loadStatus()
-      show('提醒已停止，记得定时起来活动哦！', 'info')
+      show(t('store.stopSuccess'), 'info')
     } catch (cause) {
-      show(`停止提醒失败：${describeError(cause)}`, 'danger')
+      show(t('store.stopFailed', { error: describeError(cause) }), 'danger')
     } finally {
       loading.value = false
     }
@@ -431,30 +443,30 @@ export const useAppStore = defineStore('app', () => {
   async function snooze(minutes: number): Promise<void> {
     if (!desktop) {
       if (scheduler.value.running) scheduleLocalReminder(minutes)
-      show(`已稍后 ${minutes} 分钟`, 'ok')
+      show(t('store.snoozed', { minutes }), 'ok')
       return
     }
     try {
       await snoozeReminder(minutes)
       await loadStatus()
-      show(`已稍后 ${minutes} 分钟`, 'ok')
+      show(t('store.snoozed', { minutes }), 'ok')
     } catch (cause) {
-      show(`稍后提醒失败：${describeError(cause)}`, 'danger')
+      show(t('store.snoozeFailed', { error: describeError(cause) }), 'danger')
     }
   }
 
   async function skip(): Promise<void> {
     if (!desktop) {
       if (scheduler.value.running) scheduleLocalReminder(config.value.intervalMinutes)
-      show('已跳过本次提醒', 'info')
+      show(t('store.skipped'), 'info')
       return
     }
     try {
       await skipReminder()
       await loadStatus()
-      show('已跳过本次提醒', 'info')
+      show(t('store.skipped'), 'info')
     } catch (cause) {
-      show(`跳过提醒失败：${describeError(cause)}`, 'danger')
+      show(t('store.skipFailed', { error: describeError(cause) }), 'danger')
     }
   }
 
@@ -469,43 +481,49 @@ export const useAppStore = defineStore('app', () => {
         paused: true,
         pausedUntil: '00:00',
       }
-      show('预览模式：今天不再提醒', 'info')
+      show(t('store.previewPausedToday'), 'info')
       return
     }
     try {
       await pauseTodayReminder()
       await loadStatus()
-      show('今天不再提醒，明天自动恢复', 'info')
+      show(t('store.pausedToday'), 'info')
     } catch (cause) {
-      show(`暂停今日提醒失败：${describeError(cause)}`, 'danger')
+      show(t('store.pauseFailed', { error: describeError(cause) }), 'danger')
     }
   }
 
   async function resetToday(): Promise<void> {
     if (!desktop) {
       stats.value = { ...stats.value, todayCount: 0 }
-      show('今日统计已重置', 'ok')
+      show(t('store.statsReset'), 'ok')
       return
     }
     try {
       stats.value = await resetTodayStats()
-      show('今日统计已重置', 'ok')
+      show(t('store.statsReset'), 'ok')
     } catch (cause) {
-      show(`重置统计失败：${describeError(cause)}`, 'danger')
+      show(t('store.resetFailed', { error: describeError(cause) }), 'danger')
     }
   }
 
   async function toggleAutostart(): Promise<void> {
     if (!desktop) {
       autoLaunch.value = !autoLaunch.value
-      show(autoLaunch.value ? '已开启开机启动' : '已关闭开机启动', autoLaunch.value ? 'ok' : 'info')
+      show(
+        t(autoLaunch.value ? 'store.autoStartOn' : 'store.autoStartOff'),
+        autoLaunch.value ? 'ok' : 'info',
+      )
       return
     }
     try {
       autoLaunch.value = await setAutostartEnabled(!autoLaunch.value)
-      show(autoLaunch.value ? '已开启开机启动' : '已关闭开机启动', autoLaunch.value ? 'ok' : 'info')
+      show(
+        t(autoLaunch.value ? 'store.autoStartOn' : 'store.autoStartOff'),
+        autoLaunch.value ? 'ok' : 'info',
+      )
     } catch (cause) {
-      show(`设置开机启动失败：${describeError(cause)}`, 'danger')
+      show(t('store.autoStartFailed', { error: describeError(cause) }), 'danger')
     }
   }
 
@@ -548,7 +566,7 @@ export const useAppStore = defineStore('app', () => {
       playAlert()
     }
 
-    show('该活动啦！站起来走走，伸个懒腰。', 'info', 5000)
+    show(t('store.activityDue'), 'info', 5000)
     await loadStats()
     await loadStatus()
   }

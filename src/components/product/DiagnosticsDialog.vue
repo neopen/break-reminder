@@ -20,6 +20,7 @@ import { computed, ref, watch } from 'vue'
 import AppButton from '@/components/AppButton.vue'
 import GlassDialog from '@/components/ui/GlassDialog.vue'
 import { useToast } from '@/composables/useToast'
+import { useI18n } from '@/i18n'
 import { getDiagnostics, isDesktopRuntime } from '@/services/desktop'
 import type { Diagnostics } from '@/types/desktop'
 import { describeError } from '@/utils/error'
@@ -28,6 +29,7 @@ const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (event: 'update:open', value: boolean): void }>()
 
 const { show } = useToast()
+const { t } = useI18n()
 
 const data = ref<Diagnostics | null>(null)
 const loading = ref(false)
@@ -35,9 +37,13 @@ const copied = ref(false)
 let copiedTimer: number | undefined
 
 const content = computed(() => {
-  if (!data.value) return loading.value ? '正在读取诊断信息…' : '暂无诊断信息'
-  const log = data.value.logTail.trim() || '暂无日志'
-  return `${data.value.summary}\n\n----- 最近日志 -----\n${log}`
+  if (!data.value) {
+    return loading.value ? t('diagnostics.loading') : t('diagnostics.none')
+  }
+  const log = data.value.logTail.trim() || t('diagnostics.noLog')
+  const summary =
+    data.value.version === 'preview' ? t('diagnostics.previewSummary') : data.value.summary
+  return `${summary}\n\n----- ${t('diagnostics.logsHeading')} -----\n${log}`
 })
 
 watch(
@@ -56,14 +62,14 @@ async function refresh(): Promise<void> {
         version: 'preview',
         platform: 'browser',
         generatedAt: new Date().toISOString(),
-        summary: '浏览器预览模式，无后端诊断信息。',
+        summary: t('diagnostics.previewSummary'),
         logTail: '',
       }
       return
     }
     data.value = await getDiagnostics()
   } catch (cause) {
-    show(`读取诊断信息失败：${describeError(cause)}`, 'danger')
+    show(t('diagnostics.loadFailed', { error: describeError(cause) }), 'danger')
   } finally {
     loading.value = false
   }
@@ -83,7 +89,7 @@ async function copyAll(): Promise<void> {
       copied.value = false
     }, 1800)
   } catch (cause) {
-    show(`复制失败：${describeError(cause)}`, 'danger')
+    show(t('diagnostics.copyFailed', { error: describeError(cause) }), 'danger')
   }
 }
 
@@ -103,8 +109,8 @@ function fallbackCopy(text: string): void {
 <template>
   <GlassDialog
     :open="open"
-    title="诊断信息"
-    subtitle="复制后发给开发者，可更快定位问题"
+    :title="t('diagnostics.title')"
+    :subtitle="t('diagnostics.subtitle')"
     icon="🩺"
     wide
     @update:open="emit('update:open', $event)"
@@ -112,17 +118,19 @@ function fallbackCopy(text: string): void {
     <div class="diag">
       <div class="diag__bar">
         <span class="diag__meta">
-          {{ data ? `v${data.version} · ${data.platform}` : '读取中…' }}
+          {{ data ? `v${data.version} · ${data.platform}` : t('diagnostics.reading') }}
         </span>
         <button type="button" class="diag__copy" :disabled="loading" @click="copyAll">
-          {{ copied ? '已复制' : '复制全部' }}
+          {{ copied ? t('diagnostics.copied') : t('diagnostics.copyAll') }}
         </button>
       </div>
       <pre class="diag__text">{{ content }}</pre>
     </div>
 
     <template #footer>
-      <AppButton variant="secondary" block @click="emit('update:open', false)">关闭</AppButton>
+      <AppButton variant="secondary" block @click="emit('update:open', false)">{{
+        t('common.close')
+      }}</AppButton>
     </template>
   </GlassDialog>
 </template>

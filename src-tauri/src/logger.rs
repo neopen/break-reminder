@@ -43,7 +43,12 @@ pub fn init(app: &AppHandle) {
     if let Ok(mut slot) = LOG_FILE.lock() {
         *slot = Some(dir.join(LOG_FILE_NAME));
     }
-    log("info", &format!("应用启动 v{}", app.package_info().version));
+    let lang = crate::i18n::resolve_setting(&crate::config::LanguageSetting::System);
+    let message = match lang {
+        crate::i18n::Lang::ZhCn => format!("应用启动 v{}", app.package_info().version),
+        crate::i18n::Lang::EnUs => format!("App started v{}", app.package_info().version),
+    };
+    log("info", &message);
 }
 
 /// 追加一条日志；`level` 使用 info / warn / error。

@@ -15,10 +15,11 @@
  * limitations under the License.
  */
 
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import { useToast } from '@/composables/useToast'
+import { useI18n, type MessageKey } from '@/i18n'
 import type { CustomBreak, DoNotDisturb, TimeRange } from '@/types/desktop'
 
 const props = defineProps<{
@@ -30,10 +31,12 @@ const emit = defineEmits<{
 }>()
 
 const { show } = useToast()
+const { t } = useI18n()
 
 const lunchStart = ref(props.modelValue.lunchBreak.start)
 const lunchEnd = ref(props.modelValue.lunchBreak.end)
-const lunchError = ref('')
+const lunchError = ref<MessageKey | ''>('')
+const lunchErrorText = computed(() => (lunchError.value ? t(lunchError.value) : ''))
 
 watch(
   () => props.modelValue.lunchBreak,
@@ -51,13 +54,13 @@ function toMinutes(value: string): number | null {
   return hours * 60 + minutes
 }
 
-function validateLunch(range: TimeRange): string {
+function validateLunch(range: TimeRange): MessageKey | '' {
   const start = toMinutes(range.start)
   const end = toMinutes(range.end)
-  if (start === null || end === null) return '请填写完整的午休时间'
-  if (end <= start) return '结束时间必须晚于开始时间'
+  if (start === null || end === null) return 'dnd.errorIncomplete'
+  if (end <= start) return 'dnd.errorOrder'
   const duration = end - start
-  if (duration < 10 || duration > 300) return '午休时长需在 10 分钟到 5 小时之间'
+  if (duration < 10 || duration > 300) return 'dnd.errorRange'
   return ''
 }
 
@@ -113,7 +116,7 @@ function shiftTime(value: string, minutes: number): string {
 
 function addBreak(): void {
   if (props.modelValue.customBreaks.length >= 5) {
-    show('最多只能添加 5 个自定义时段', 'warn')
+    show(t('dnd.maxReached'), 'warn')
     return
   }
 
@@ -124,7 +127,7 @@ function addBreak(): void {
   emitPatch({
     customBreaks: [
       ...props.modelValue.customBreaks,
-      { name: '新时段', start, end: shiftTime(start, 60) },
+      { name: t('dnd.defaultName'), start, end: shiftTime(start, 60) },
     ],
   })
 }
@@ -140,38 +143,38 @@ function removeBreak(index: number): void {
   <div class="dnd">
     <ToggleSwitch
       :model-value="modelValue.enabled"
-      label="免打扰"
-      description="午休和自定义时段内不提醒"
+      :label="t('dnd.label')"
+      :description="t('dnd.desc')"
       @update:model-value="onEnabled"
     />
 
     <template v-if="modelValue.enabled">
       <div class="dnd__row">
-        <span class="dnd__label">午休</span>
+        <span class="dnd__label">{{ t('dnd.lunch') }}</span>
         <div class="dnd__times">
           <input type="time" :value="lunchStart" @change="onLunchChange('start', $event)" />
           <span>—</span>
           <input type="time" :value="lunchEnd" @change="onLunchChange('end', $event)" />
         </div>
       </div>
-      <p class="dnd__hint">结束晚于开始，时长 10 分钟到 5 小时。</p>
-      <p v-if="lunchError" class="dnd__error">{{ lunchError }}</p>
+      <p class="dnd__hint">{{ t('dnd.lunchHint') }}</p>
+      <p v-if="lunchErrorText" class="dnd__error">{{ lunchErrorText }}</p>
 
       <div class="dnd__header">
-        <span class="dnd__label">自定义时段</span>
-        <button type="button" class="dnd__add" @click="addBreak">+ 添加</button>
+        <span class="dnd__label">{{ t('dnd.custom') }}</span>
+        <button type="button" class="dnd__add" @click="addBreak">{{ t('dnd.add') }}</button>
       </div>
-      <p class="dnd__hint">自定义时段支持跨天，例如 22:00–02:00。</p>
+      <p class="dnd__hint">{{ t('dnd.customHint') }}</p>
 
       <p v-if="modelValue.customBreaks.length === 0" class="dnd__empty">
-        暂无自定义时段，点击 + 添加
+        {{ t('dnd.empty') }}
       </p>
 
       <div v-for="(item, index) in modelValue.customBreaks" :key="index" class="dnd__break">
         <input
           class="dnd__name"
           type="text"
-          placeholder="名称"
+          :placeholder="t('dnd.namePlaceholder')"
           :value="item.name"
           @change="onBreakChange(index, 'name', $event)"
         />
@@ -180,7 +183,12 @@ function removeBreak(index: number): void {
           <span>—</span>
           <input type="time" :value="item.end" @change="onBreakChange(index, 'end', $event)" />
         </div>
-        <button type="button" class="dnd__remove" title="删除时段" @click="removeBreak(index)">
+        <button
+          type="button"
+          class="dnd__remove"
+          :title="t('dnd.remove')"
+          @click="removeBreak(index)"
+        >
           ✕
         </button>
       </div>

@@ -15,9 +15,10 @@
  * limitations under the License.
  */
 
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import { useToast } from '@/composables/useToast'
+import { useI18n } from '@/i18n'
 import { describeError } from '@/utils/error'
 import { openExternalLink } from '@/utils/openExternal'
 
@@ -25,12 +26,14 @@ const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (event: 'update:open', value: boolean): void }>()
 
 const { show } = useToast()
+const { t } = useI18n()
 
 const FEEDBACK_EMAIL = 'neopen.dev@gmail.com'
 const FEEDBACK_ISSUES_URL = 'https://github.com/neopen/break-reminder/issues'
-const MAIL_SUBJECT = 'Breakly 功能反馈'
 
-const mailtoUrl = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(MAIL_SUBJECT)}`
+const mailtoUrl = computed(
+  () => `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(t('feedback.mailSubject'))}`,
+)
 
 const firstOptionRef = ref<HTMLButtonElement | null>(null)
 
@@ -43,7 +46,7 @@ async function openOption(url: string): Promise<void> {
     await openExternalLink(url)
   } catch (cause) {
     // 打开失败时保留弹框，方便用户改用另一种反馈方式
-    show(`打开链接失败：${describeError(cause)}`, 'danger')
+    show(t('feedback.openLinkError', { error: describeError(cause) }), 'danger')
     return
   }
   close()
@@ -74,9 +77,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   <Teleport to="body">
     <div v-if="open" class="feedback-backdrop" @click.self="close">
       <div class="feedback" role="dialog" aria-modal="true" aria-labelledby="feedback-title">
-        <button type="button" class="feedback__close" aria-label="关闭" @click="close">×</button>
-        <h3 id="feedback-title" class="feedback__title">功能反馈</h3>
-        <p class="feedback__hint">遇到问题或有新的想法？欢迎通过以下方式告诉我。</p>
+        <button
+          type="button"
+          class="feedback__close"
+          :aria-label="t('feedback.close')"
+          @click="close"
+        >
+          ×
+        </button>
+        <h3 id="feedback-title" class="feedback__title">{{ t('feedback.title') }}</h3>
+        <p class="feedback__hint">{{ t('feedback.hint') }}</p>
 
         <div class="feedback__options">
           <button
@@ -87,7 +97,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           >
             <span class="feedback__icon" aria-hidden="true">✉️</span>
             <span class="feedback__body">
-              <span class="feedback__option-title">发送邮件</span>
+              <span class="feedback__option-title">{{ t('feedback.emailTitle') }}</span>
               <span class="feedback__option-desc">{{ FEEDBACK_EMAIL }}</span>
             </span>
           </button>
@@ -95,8 +105,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <button type="button" class="feedback__option" @click="openOption(FEEDBACK_ISSUES_URL)">
             <span class="feedback__icon" aria-hidden="true">💬</span>
             <span class="feedback__body">
-              <span class="feedback__option-title">在线反馈</span>
-              <span class="feedback__option-desc">在 GitHub Issues 中提交问题</span>
+              <span class="feedback__option-title">{{ t('feedback.onlineTitle') }}</span>
+              <span class="feedback__option-desc">{{ t('feedback.onlineDesc') }}</span>
             </span>
           </button>
         </div>

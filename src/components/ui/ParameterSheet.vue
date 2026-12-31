@@ -24,8 +24,15 @@ import DiagnosticsDialog from '@/components/product/DiagnosticsDialog.vue'
 import FeedbackDialog from '@/components/ui/FeedbackDialog.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import { useConfirm } from '@/composables/useConfirm'
+import { useI18n, WEEKDAY_KEYS_MON_FIRST, type MessageKey } from '@/i18n'
 import { useAppStore } from '@/stores/app'
-import type { AppConfig, DoNotDisturb, NotificationType, ThemeMode } from '@/types/desktop'
+import type {
+  AppConfig,
+  DoNotDisturb,
+  LanguageSetting,
+  NotificationType,
+  ThemeMode,
+} from '@/types/desktop'
 import type { ParameterKind } from '@/types/ui'
 
 const props = defineProps<{ kind: ParameterKind | null }>()
@@ -34,59 +41,88 @@ const emit = defineEmits<{ (event: 'close'): void }>()
 const store = useAppStore()
 const { config, stats, autoLaunch, saving, saved } = storeToRefs(store)
 const { confirm } = useConfirm()
+const { t } = useI18n()
 
 const feedbackOpen = ref(false)
 const diagnosticsOpen = ref(false)
 
-const META: Record<ParameterKind, { icon: string; title: string; subtitle: string }> = {
-  interval: { icon: '⏱', title: '提醒间隔', subtitle: '多久提醒你起来活动一次' },
-  duration: { icon: '🧘', title: '休息时长', subtitle: '锁屏休息倒计时的时长' },
-  schedule: { icon: '🗓', title: '工作时段', subtitle: '自动开始与停止提醒的时段' },
-  mode: { icon: '🔔', title: '提醒方式', subtitle: '弹窗通知，或全屏强制休息' },
-  sound: { icon: '🔊', title: '提示声音', subtitle: '提醒音效与提醒前的预告' },
-  dnd: { icon: '🌙', title: '免打扰', subtitle: '午休与自定义时段内不提醒' },
-  system: { icon: '⚙', title: '系统与统计', subtitle: '开机启动、系统锁屏与今日数据' },
-}
+const META: Record<ParameterKind, { icon: string; titleKey: MessageKey; subtitleKey: MessageKey }> =
+  {
+    interval: {
+      icon: '⏱',
+      titleKey: 'sheet.meta.interval.title',
+      subtitleKey: 'sheet.meta.interval.subtitle',
+    },
+    duration: {
+      icon: '🧘',
+      titleKey: 'sheet.meta.duration.title',
+      subtitleKey: 'sheet.meta.duration.subtitle',
+    },
+    schedule: {
+      icon: '🗓',
+      titleKey: 'sheet.meta.schedule.title',
+      subtitleKey: 'sheet.meta.schedule.subtitle',
+    },
+    mode: {
+      icon: '🔔',
+      titleKey: 'sheet.meta.mode.title',
+      subtitleKey: 'sheet.meta.mode.subtitle',
+    },
+    sound: {
+      icon: '🔊',
+      titleKey: 'sheet.meta.sound.title',
+      subtitleKey: 'sheet.meta.sound.subtitle',
+    },
+    dnd: { icon: '🌙', titleKey: 'sheet.meta.dnd.title', subtitleKey: 'sheet.meta.dnd.subtitle' },
+    system: {
+      icon: '⚙',
+      titleKey: 'sheet.meta.system.title',
+      subtitleKey: 'sheet.meta.system.subtitle',
+    },
+  }
 
-const meta = computed(() => META[props.kind ?? 'interval'])
+const meta = computed(() => {
+  const item = META[props.kind ?? 'interval']
+  return { icon: item.icon, title: t(item.titleKey), subtitle: t(item.subtitleKey) }
+})
 
 const panelRef = ref<HTMLElement | null>(null)
 const draftInterval = ref(config.value.intervalMinutes)
 const draftVolume = ref(config.value.soundVolume)
 const draftFade = ref(config.value.soundFadeMs)
 
-const THEMES: { value: ThemeMode; label: string }[] = [
-  { value: 'dark', label: '深色' },
-  { value: 'light', label: '浅色' },
-  { value: 'system', label: '跟随系统' },
-]
+const THEMES = computed<{ value: ThemeMode; label: string }[]>(() => [
+  { value: 'dark', label: t('sheet.system.themeDark') },
+  { value: 'light', label: t('sheet.system.themeLight') },
+  { value: 'system', label: t('sheet.system.themeSystem') },
+])
+
+const LANGUAGE_OPTIONS = computed<{ value: LanguageSetting; label: string }[]>(() => [
+  { value: 'system', label: t('sheet.language.system') },
+  { value: 'zh-CN', label: '简体中文' },
+  { value: 'en-US', label: 'English' },
+])
 
 const intervalFill = computed(() => `${((draftInterval.value - 10) / (300 - 10)) * 100}%`)
 
 const INTERVAL_PRESETS = [20, 30, 40, 60, 90]
 const DURATION_PRESETS = [1, 3, 5, 10, 15]
-const PRE_NOTICE_PRESETS = [
-  { label: '关闭', value: 0 },
-  { label: '5 秒', value: 5 },
-  { label: '10 秒', value: 10 },
-  { label: '15 秒', value: 15 },
-  { label: '30 秒', value: 30 },
-]
+const PRE_NOTICE_PRESETS = computed(() => [
+  { label: t('sheet.mode.preNoticeOff'), value: 0 },
+  { label: t('sheet.mode.preNoticeSeconds', { seconds: 5 }), value: 5 },
+  { label: t('sheet.mode.preNoticeSeconds', { seconds: 10 }), value: 10 },
+  { label: t('sheet.mode.preNoticeSeconds', { seconds: 15 }), value: 15 },
+  { label: t('sheet.mode.preNoticeSeconds', { seconds: 30 }), value: 30 },
+])
 const SCHEDULE_PRESETS = [
   { label: '08:00–18:00', start: '08:00', end: '18:00' },
   { label: '09:00–18:00', start: '09:00', end: '18:00' },
   { label: '09:00–21:00', start: '09:00', end: '21:00' },
 ]
 /** 0 = 周一 … 6 = 周日，与 Rust 侧 activeDays 一致 */
-const WEEKDAYS = [
-  { value: 0, label: '一' },
-  { value: 1, label: '二' },
-  { value: 2, label: '三' },
-  { value: 3, label: '四' },
-  { value: 4, label: '五' },
-  { value: 5, label: '六' },
-  { value: 6, label: '日' },
-]
+const WEEKDAYS = computed(() =>
+  WEEKDAY_KEYS_MON_FIRST.map((key, value) => ({ value, label: t(key) })),
+)
 
 watch(
   () => config.value.intervalMinutes,
@@ -110,7 +146,9 @@ watch(
 )
 
 const fadeLabel = computed(() =>
-  draftFade.value === 0 ? '不渐入' : `${(draftFade.value / 1000).toFixed(1)} 秒`,
+  draftFade.value === 0
+    ? t('sheet.sound.fadeNone')
+    : t('sheet.sound.fadeSeconds', { seconds: (draftFade.value / 1000).toFixed(1) }),
 )
 
 watch(
@@ -229,6 +267,11 @@ function setTheme(value: ThemeMode): void {
   void store.patchConfig({ theme: value })
 }
 
+function setLanguage(value: LanguageSetting): void {
+  if (value === config.value.language) return
+  void store.patchConfig({ language: value })
+}
+
 function setMode(value: NotificationType): void {
   if (value === config.value.notificationType) return
   void store.patchConfig({ notificationType: value })
@@ -240,10 +283,10 @@ function onDnd(value: DoNotDisturb): void {
 
 async function resetToday(): Promise<void> {
   const confirmed = await confirm({
-    title: '重置今日统计',
-    message: '确定要重置今日的活动记录吗？',
-    confirmText: '重置',
-    cancelText: '取消',
+    title: t('sheet.system.resetConfirmTitle'),
+    message: t('sheet.system.resetConfirmMessage'),
+    confirmText: t('sheet.system.resetConfirm'),
+    cancelText: t('common.cancel'),
     tone: 'warn',
   })
 
@@ -271,9 +314,18 @@ async function resetToday(): Promise<void> {
               <h2 id="parameter-title" class="sheet__title">{{ meta.title }}</h2>
               <p class="sheet__subtitle">{{ meta.subtitle }}</p>
             </div>
-            <span v-if="saving" class="sheet__state">保存中…</span>
-            <span v-else-if="saved" class="sheet__state sheet__state--ok">已保存</span>
-            <button type="button" class="sheet__close" aria-label="关闭" @click="close">✕</button>
+            <span v-if="saving" class="sheet__state">{{ t('sheet.saving') }}</span>
+            <span v-else-if="saved" class="sheet__state sheet__state--ok">{{
+              t('sheet.saved')
+            }}</span>
+            <button
+              type="button"
+              class="sheet__close"
+              :aria-label="t('common.close')"
+              @click="close"
+            >
+              ✕
+            </button>
           </header>
 
           <div class="sheet__body">
@@ -281,7 +333,7 @@ async function resetToday(): Promise<void> {
             <template v-if="kind === 'interval'">
               <div class="display">
                 <strong>{{ draftInterval }}</strong>
-                <span>分钟</span>
+                <span>{{ t('common.minutes') }}</span>
               </div>
 
               <input
@@ -292,7 +344,7 @@ async function resetToday(): Promise<void> {
                 step="5"
                 :value="draftInterval"
                 :style="{ '--fill': intervalFill }"
-                aria-label="提醒间隔（分钟）"
+                :aria-label="t('sheet.interval.aria')"
                 @input="onIntervalInput"
                 @change="commitInterval"
               />
@@ -310,18 +362,30 @@ async function resetToday(): Promise<void> {
                 </button>
               </div>
 
-              <p class="hint">10–300 分钟，按 5 分钟取整。</p>
+              <p class="hint">{{ t('sheet.interval.hint') }}</p>
             </template>
 
             <!-- 休息时长 -->
             <template v-else-if="kind === 'duration'">
               <div class="stepper">
-                <button type="button" aria-label="减少休息时长" @click="bumpLock(-1)">−</button>
+                <button
+                  type="button"
+                  :aria-label="t('sheet.duration.decrease')"
+                  @click="bumpLock(-1)"
+                >
+                  −
+                </button>
                 <div class="display display--compact">
                   <strong>{{ config.lockMinutes }}</strong>
-                  <span>分钟</span>
+                  <span>{{ t('common.minutes') }}</span>
                 </div>
-                <button type="button" aria-label="增加休息时长" @click="bumpLock(1)">+</button>
+                <button
+                  type="button"
+                  :aria-label="t('sheet.duration.increase')"
+                  @click="bumpLock(1)"
+                >
+                  +
+                </button>
               </div>
 
               <div class="preset-row">
@@ -339,20 +403,20 @@ async function resetToday(): Promise<void> {
 
               <ToggleSwitch
                 :model-value="config.forceLock"
-                label="强制锁屏"
-                description="倒计时结束前无法关闭休息窗口"
+                :label="t('sheet.duration.forceLock')"
+                :description="t('sheet.duration.forceLockDesc')"
                 @update:model-value="onToggle('forceLock', $event)"
               />
 
               <ToggleSwitch
                 :model-value="config.progressiveBreak"
-                label="递增休息"
-                description="连续跳过提醒时，下一次休息逐步延长（最多 3 分钟）"
+                :label="t('sheet.duration.progressive')"
+                :description="t('sheet.duration.progressiveDesc')"
                 @update:model-value="onToggle('progressiveBreak', $event)"
               />
 
               <p v-if="config.notificationType !== 'lock'" class="hint hint--warn">
-                当前为桌面通知模式，休息时长仅在锁屏模式下生效。
+                {{ t('sheet.duration.desktopWarn') }}
               </p>
             </template>
 
@@ -360,7 +424,7 @@ async function resetToday(): Promise<void> {
             <template v-else-if="kind === 'schedule'">
               <div class="time-row">
                 <label class="time-field">
-                  <span>开始</span>
+                  <span>{{ t('sheet.schedule.start') }}</span>
                   <input
                     type="time"
                     :value="config.startTime"
@@ -369,7 +433,7 @@ async function resetToday(): Promise<void> {
                 </label>
                 <span class="time-dash" aria-hidden="true">—</span>
                 <label class="time-field">
-                  <span>结束</span>
+                  <span>{{ t('sheet.schedule.end') }}</span>
                   <input type="time" :value="config.endTime" @change="onTime('endTime', $event)" />
                 </label>
               </div>
@@ -390,9 +454,9 @@ async function resetToday(): Promise<void> {
                 </button>
               </div>
 
-              <p class="hint">结束早于开始视为跨天时段。</p>
+              <p class="hint">{{ t('sheet.schedule.hintCrossDay') }}</p>
 
-              <p class="field-label">提醒日</p>
+              <p class="field-label">{{ t('sheet.schedule.activeDays') }}</p>
               <div class="weekday-row">
                 <button
                   v-for="day in WEEKDAYS"
@@ -406,8 +470,8 @@ async function resetToday(): Promise<void> {
                   {{ day.label }}
                 </button>
               </div>
-              <p class="hint">未选中的星期不会自动开启提醒；跨天时段以开始日为准。</p>
-              <p class="hint">该时段仅用于自动开启和停止，手动点击开始不受限制。</p>
+              <p class="hint">{{ t('sheet.schedule.hintDays') }}</p>
+              <p class="hint">{{ t('sheet.schedule.hintManual') }}</p>
             </template>
 
             <!-- 提醒方式 -->
@@ -420,8 +484,8 @@ async function resetToday(): Promise<void> {
                   @click="setMode('desktop')"
                 >
                   <span class="mode-card__icon" aria-hidden="true">🔔</span>
-                  <strong>桌面通知</strong>
-                  <span>系统弹窗提醒，不打断当前工作</span>
+                  <strong>{{ t('sheet.mode.desktopTitle') }}</strong>
+                  <span>{{ t('sheet.mode.desktopDesc') }}</span>
                   <span
                     v-if="config.notificationType === 'desktop'"
                     class="mode-card__check"
@@ -438,8 +502,8 @@ async function resetToday(): Promise<void> {
                   @click="setMode('lock')"
                 >
                   <span class="mode-card__icon" aria-hidden="true">🔒</span>
-                  <strong>锁屏通知</strong>
-                  <span>全屏强制休息，适合久坐防护</span>
+                  <strong>{{ t('sheet.mode.lockTitle') }}</strong>
+                  <span>{{ t('sheet.mode.lockDesc') }}</span>
                   <span
                     v-if="config.notificationType === 'lock'"
                     class="mode-card__check"
@@ -453,12 +517,12 @@ async function resetToday(): Promise<void> {
               <p class="hint">
                 {{
                   config.notificationType === 'desktop'
-                    ? '启动提醒时会请求系统通知权限。'
-                    : '全屏提醒会覆盖当前屏幕，可选择强制锁屏。'
+                    ? t('sheet.mode.hintDesktop')
+                    : t('sheet.mode.hintLock')
                 }}
               </p>
 
-              <p class="field-label">提醒前预告</p>
+              <p class="field-label">{{ t('sheet.mode.preNotice') }}</p>
               <div class="preset-row">
                 <button
                   v-for="preset in PRE_NOTICE_PRESETS"
@@ -471,7 +535,7 @@ async function resetToday(): Promise<void> {
                   {{ preset.label }}
                 </button>
               </div>
-              <p class="hint">提前弹出预告，方便先保存手上工作；关闭后不再预告。</p>
+              <p class="hint">{{ t('sheet.mode.preNoticeHint') }}</p>
             </template>
 
             <!-- 提示声音 -->
@@ -479,19 +543,21 @@ async function resetToday(): Promise<void> {
               <div class="sound-card" :class="{ 'sound-card--on': config.soundEnabled }">
                 <span class="sound-card__icon" aria-hidden="true">🔊</span>
                 <div>
-                  <strong>{{ config.soundEnabled ? '提示音已开启' : '提示音已关闭' }}</strong>
-                  <span>提醒触发时播放轻柔的提示音</span>
+                  <strong>{{
+                    config.soundEnabled ? t('sheet.sound.cardOn') : t('sheet.sound.cardOff')
+                  }}</strong>
+                  <span>{{ t('sheet.sound.cardDesc') }}</span>
                 </div>
               </div>
 
               <ToggleSwitch
                 :model-value="config.soundEnabled"
-                label="声音提示"
-                description="提醒时播放提示音"
+                :label="t('sheet.sound.toggle')"
+                :description="t('sheet.sound.toggleDesc')"
                 @update:model-value="onToggle('soundEnabled', $event)"
               />
 
-              <p class="field-label">提示音音量</p>
+              <p class="field-label">{{ t('sheet.sound.volume') }}</p>
               <div class="slider-row">
                 <input
                   class="slider"
@@ -501,14 +567,14 @@ async function resetToday(): Promise<void> {
                   step="5"
                   :value="draftVolume"
                   :style="{ '--fill': `${draftVolume}%` }"
-                  aria-label="提示音音量"
+                  :aria-label="t('sheet.sound.volume')"
                   @input="onVolumeInput"
                   @change="commitVolume"
                 />
                 <span class="slider-value">{{ draftVolume }}%</span>
               </div>
 
-              <p class="field-label">渐入时长</p>
+              <p class="field-label">{{ t('sheet.sound.fade') }}</p>
               <div class="slider-row">
                 <input
                   class="slider"
@@ -518,54 +584,56 @@ async function resetToday(): Promise<void> {
                   step="500"
                   :value="draftFade"
                   :style="{ '--fill': `${draftFade / 50}%` }"
-                  aria-label="提示音渐入时长"
+                  :aria-label="t('sheet.sound.fade')"
                   @input="onFadeInput"
                   @change="commitFade"
                 />
                 <span class="slider-value">{{ fadeLabel }}</span>
               </div>
-              <p class="hint">音量会立即应用到下一次提醒；渐入可避免安静环境下突然变响。</p>
+              <p class="hint">{{ t('sheet.sound.hint') }}</p>
 
-              <AppButton variant="ghost" block @click="store.previewSound()">试听提示音</AppButton>
+              <AppButton variant="ghost" block @click="store.previewSound()">{{
+                t('sheet.sound.preview')
+              }}</AppButton>
             </template>
 
             <!-- 免打扰 -->
             <template v-else-if="kind === 'dnd'">
               <DndEditor :model-value="config.doNotDisturb" @update:model-value="onDnd" />
-              <p class="hint">免打扰时段不会触发提醒，也计入正常工作时间。</p>
+              <p class="hint">{{ t('sheet.dnd.hint') }}</p>
             </template>
 
             <!-- 系统与统计 -->
             <template v-else-if="kind === 'system'">
               <ToggleSwitch
                 :model-value="autoLaunch"
-                label="开机启动"
-                description="登录系统后自动运行应用（仅安装版生效）"
+                :label="t('sheet.system.autoLaunch')"
+                :description="t('sheet.system.autoLaunchDesc')"
                 @update:model-value="store.toggleAutostart()"
               />
 
               <ToggleSwitch
                 :model-value="config.autoStartReminders"
-                label="自启动提醒"
-                description="每天开机或休眠唤醒后自动开启提醒"
+                :label="t('sheet.system.autoStart')"
+                :description="t('sheet.system.autoStartDesc')"
                 @update:model-value="onToggle('autoStartReminders', $event)"
               />
 
               <ToggleSwitch
                 :model-value="config.systemLock"
-                label="系统锁屏"
-                description="休息结束后锁定电脑"
+                :label="t('sheet.system.systemLock')"
+                :description="t('sheet.system.systemLockDesc')"
                 @update:model-value="onToggle('systemLock', $event)"
               />
 
               <ToggleSwitch
                 :model-value="config.smartDnd"
-                label="智能免打扰"
-                description="检测到全屏播放、会议或摄像头/麦克风被占用时，自动顺延 5 分钟提醒（最多 30 分钟）"
+                :label="t('sheet.system.smartDnd')"
+                :description="t('sheet.system.smartDndDesc')"
                 @update:model-value="onToggle('smartDnd', $event)"
               />
 
-              <p class="field-label">外观主题</p>
+              <p class="field-label">{{ t('sheet.system.theme') }}</p>
               <div class="preset-row">
                 <button
                   v-for="theme in THEMES"
@@ -578,43 +646,60 @@ async function resetToday(): Promise<void> {
                   {{ theme.label }}
                 </button>
               </div>
-              <p class="hint">锁屏休息页始终使用深色，避免夜间刺眼。</p>
+              <p class="hint">{{ t('sheet.system.themeHint') }}</p>
+
+              <p class="field-label">{{ t('sheet.language.label') }}</p>
+              <div class="preset-row">
+                <button
+                  v-for="option in LANGUAGE_OPTIONS"
+                  :key="option.value"
+                  type="button"
+                  class="preset"
+                  :class="{ 'preset--active': config.language === option.value }"
+                  @click="setLanguage(option.value)"
+                >
+                  {{ option.label }}
+                </button>
+              </div>
+              <p class="hint">{{ t('sheet.language.hint') }}</p>
 
               <div class="stat-grid">
                 <div class="stat">
                   <strong
                     >{{ stats.todayCount }}<small>/{{ stats.dailyTarget }}</small></strong
                   >
-                  <span>今日活动</span>
+                  <span>{{ t('sheet.system.statToday') }}</span>
                 </div>
                 <div class="stat">
                   <strong>{{ stats.continuousDays }}</strong>
-                  <span>连续打卡</span>
+                  <span>{{ t('sheet.system.statStreak') }}</span>
                 </div>
                 <div class="stat">
                   <strong>{{ stats.weeklyRate }}%</strong>
-                  <span>本周完成</span>
+                  <span>{{ t('sheet.system.statWeek') }}</span>
                 </div>
               </div>
 
-              <AppButton variant="ghost" block @click="resetToday">重置今日统计</AppButton>
+              <AppButton variant="ghost" block @click="resetToday">{{
+                t('sheet.system.resetToday')
+              }}</AppButton>
 
-              <p class="hint">关闭窗口会隐藏到托盘；右键托盘图标可退出应用。</p>
+              <p class="hint">{{ t('sheet.system.trayHint') }}</p>
 
-              <p class="field-label">帮助与反馈</p>
+              <p class="field-label">{{ t('sheet.system.help') }}</p>
               <div class="preset-row">
                 <button type="button" class="preset preset--wide" @click="feedbackOpen = true">
-                  功能反馈
+                  {{ t('sheet.system.feedback') }}
                 </button>
                 <button type="button" class="preset preset--wide" @click="diagnosticsOpen = true">
-                  诊断信息
+                  {{ t('sheet.system.diagnostics') }}
                 </button>
               </div>
             </template>
           </div>
 
           <footer class="sheet__foot">
-            <AppButton variant="secondary" block @click="close">完成</AppButton>
+            <AppButton variant="secondary" block @click="close">{{ t('common.done') }}</AppButton>
           </footer>
         </div>
       </div>

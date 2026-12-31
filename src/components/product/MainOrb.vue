@@ -18,6 +18,7 @@
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 
+import { useI18n } from '@/i18n'
 import { useAppStore } from '@/stores/app'
 import type { ParameterKind } from '@/types/ui'
 
@@ -27,6 +28,7 @@ const emit = defineEmits<{
 
 const store = useAppStore()
 const { config, scheduler, remainingSeconds, loading, nextTimeLabel } = storeToRefs(store)
+const { t } = useI18n()
 
 const hovering = ref(false)
 const focusWithin = ref(false)
@@ -46,16 +48,22 @@ const displayValue = computed(() => {
 })
 
 const unitLabel = computed(() => {
-  if (!isRunning.value) return '分钟间隔'
+  if (!isRunning.value) return t('orb.unitInterval')
 
   const seconds = remainingSeconds.value
-  return seconds !== null && seconds < 60 ? '秒后提醒' : '分钟后提醒'
+  return seconds !== null && seconds < 60 ? t('orb.unitSeconds') : t('orb.unitMinutes')
 })
 
 const actionHint = computed(() => {
-  if (loading.value) return '处理中…'
-  return isRunning.value ? '点击停止' : '点击开始'
+  if (loading.value) return t('orb.processing')
+  return isRunning.value ? t('orb.clickStop') : t('orb.clickStart')
 })
+
+const pausedLabel = computed(() =>
+  scheduler.value.pausedUntil
+    ? t('orb.pausedAt', { time: scheduler.value.pausedUntil })
+    : t('orb.pausedTomorrow'),
+)
 
 const dashOffset = computed(() => {
   if (!isRunning.value || remainingSeconds.value === null) return RING_CIRCUMFERENCE
@@ -78,43 +86,43 @@ const chips = computed<ParameterChip[]>(() => [
     key: 'interval',
     slot: 'l1',
     icon: '⏱',
-    label: '提醒间隔',
-    value: `${config.value.intervalMinutes} 分`,
+    label: t('orb.chip.interval'),
+    value: t('orb.value.minutes', { value: config.value.intervalMinutes }),
   },
   {
     key: 'duration',
     slot: 'l2',
     icon: '🧘',
-    label: '休息时长',
-    value: `${config.value.lockMinutes} 分`,
+    label: t('orb.chip.duration'),
+    value: t('orb.value.minutes', { value: config.value.lockMinutes }),
   },
   {
     key: 'schedule',
     slot: 'l3',
     icon: '🗓',
-    label: '工作时段',
+    label: t('orb.chip.schedule'),
     value: `${config.value.startTime}–${config.value.endTime}`,
   },
   {
     key: 'mode',
     slot: 'r1',
     icon: config.value.notificationType === 'lock' ? '🔒' : '🔔',
-    label: '提醒方式',
-    value: config.value.notificationType === 'lock' ? '锁屏' : '通知',
+    label: t('orb.chip.mode'),
+    value: config.value.notificationType === 'lock' ? t('orb.value.lock') : t('orb.value.desktop'),
   },
   {
     key: 'sound',
     slot: 'r2',
     icon: '🔊',
-    label: '提示声音',
-    value: config.value.soundEnabled ? '开' : '关',
+    label: t('orb.chip.sound'),
+    value: t(config.value.soundEnabled ? 'common.on' : 'common.off'),
   },
   {
     key: 'dnd',
     slot: 'r3',
     icon: '🌙',
-    label: '免打扰',
-    value: config.value.doNotDisturb.enabled ? '开' : '关',
+    label: t('orb.chip.dnd'),
+    value: t(config.value.doNotDisturb.enabled ? 'common.on' : 'common.off'),
   },
 ])
 
@@ -157,7 +165,7 @@ function openSettings(kind: ParameterKind): void {
         type="button"
         class="orb"
         :class="{ 'orb--running': isRunning }"
-        :aria-label="`${unitLabel}，${actionHint}`"
+        :aria-label="t('orb.ariaLabel', { unit: unitLabel, action: actionHint })"
         :disabled="loading"
         @click="toggleReminder"
       >
@@ -205,19 +213,23 @@ function openSettings(kind: ParameterKind): void {
       </div>
 
       <p v-if="isRunning" class="next-reminder">
-        下次提醒 <strong>{{ nextTimeLabel }}</strong>
+        {{ t('orb.nextReminder') }} <strong>{{ nextTimeLabel }}</strong>
       </p>
       <p v-else-if="scheduler.paused" class="next-reminder next-reminder--paused">
-        今日已暂停，<strong>{{ scheduler.pausedUntil ?? '明天' }}</strong> 后恢复
+        {{ pausedLabel }}
       </p>
     </div>
 
     <div v-if="isRunning" class="quick-actions">
-      <button type="button" @click="store.snooze(5)">稍后 5 分</button>
-      <button type="button" @click="store.snooze(10)">稍后 10 分</button>
-      <button type="button" @click="store.snooze(30)">稍后 30 分</button>
-      <button type="button" @click="store.skip()">跳过本次</button>
-      <button type="button" @click="store.pauseToday()">今天不再提醒</button>
+      <button type="button" @click="store.snooze(5)">{{ t('orb.snooze', { minutes: 5 }) }}</button>
+      <button type="button" @click="store.snooze(10)">
+        {{ t('orb.snooze', { minutes: 10 }) }}
+      </button>
+      <button type="button" @click="store.snooze(30)">
+        {{ t('orb.snooze', { minutes: 30 }) }}
+      </button>
+      <button type="button" @click="store.skip()">{{ t('orb.skip') }}</button>
+      <button type="button" @click="store.pauseToday()">{{ t('orb.pauseToday') }}</button>
     </div>
   </section>
 </template>

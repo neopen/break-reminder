@@ -14,8 +14,14 @@
   limitations under the License.
 -->
 
+<script setup lang="ts">
+import { useI18n } from '@/i18n'
+
+const { t } = useI18n()
+</script>
+
 <template>
-  <svg class="brand-logo" viewBox="0 0 32 32" role="img" aria-label="别坐了 Breakly">
+  <svg class="brand-logo" viewBox="0 0 32 32" role="img" :aria-label="t('app.brandAria')">
     <defs>
       <linearGradient id="brand-logo-gradient" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="#8b7cff" />

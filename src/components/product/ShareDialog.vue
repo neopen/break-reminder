@@ -15,9 +15,13 @@
  * limitations under the License.
  */
 
+import { computed } from 'vue'
+
 import AppButton from '@/components/AppButton.vue'
 import GlassDialog from '@/components/ui/GlassDialog.vue'
 import { useToast } from '@/composables/useToast'
+import { useI18n } from '@/i18n'
+import { DOCUMENTS } from '@/i18n/documents'
 import { describeError } from '@/utils/error'
 import { openExternalLink } from '@/utils/openExternal'
 
@@ -25,18 +29,16 @@ defineProps<{ open: boolean }>()
 const emit = defineEmits<{ (event: 'update:open', value: boolean): void }>()
 
 const { show } = useToast()
+const { t, locale } = useI18n()
 
 /** 产品官网地址，与 App.vue、tauri.conf.json 中保持一致。 */
 const OFFICIAL_SITE = 'https://breakly.helpoke.com'
 
 /** 分享文案：只包含产品介绍与官网链接，不含任何本机数据。 */
-const SHARE_TEXT = [
-  '推荐一个免费久坐提醒工具「别坐了」（Breakly）：到点提醒你起身活动，自动记录每天的休息次数和连续打卡天数。',
-  'Windows、macOS、Linux 都能用，无需注册，数据只保存在本机。',
-  `官网：${OFFICIAL_SITE}`,
-].join('\n')
-
-const shareLines = SHARE_TEXT.split('\n')
+const shareLines = computed(() =>
+  DOCUMENTS[locale.value].share.lines.map((line) => line.replace('{site}', OFFICIAL_SITE)),
+)
+const shareText = computed(() => shareLines.value.join('\n'))
 
 function fallbackCopy(text: string): void {
   const area = document.createElement('textarea')
@@ -53,13 +55,13 @@ function fallbackCopy(text: string): void {
 async function copyShareText(): Promise<void> {
   try {
     if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(SHARE_TEXT)
+      await navigator.clipboard.writeText(shareText.value)
     } else {
-      fallbackCopy(SHARE_TEXT)
+      fallbackCopy(shareText.value)
     }
-    show('已复制，粘贴给同事即可', 'ok')
+    show(t('share.copied'), 'ok')
   } catch (cause) {
-    show(`复制失败：${describeError(cause)}`, 'danger')
+    show(t('share.copyFailed', { error: describeError(cause) }), 'danger')
   }
 }
 
@@ -67,7 +69,7 @@ async function openSite(): Promise<void> {
   try {
     await openExternalLink(OFFICIAL_SITE)
   } catch (cause) {
-    show(`打开链接失败：${describeError(cause)}`, 'danger')
+    show(t('share.openFailed', { error: describeError(cause) }), 'danger')
   }
 }
 </script>
@@ -75,31 +77,31 @@ async function openSite(): Promise<void> {
 <template>
   <GlassDialog
     :open="open"
-    title="分享给同事"
-    subtitle="别坐了 · 一起少坐一会儿"
+    :title="t('share.title')"
+    :subtitle="t('share.subtitle')"
     icon="🎁"
     wide
     @update:open="emit('update:open', $event)"
   >
     <div class="share">
-      <p class="share__lead">
-        把下面这段话发给同事，对方打开链接就能下载。文案里不包含你的
-        <strong>任何设置或打卡数据</strong>。
-      </p>
+      <!-- 内容来自内置多语言文案，不包含用户输入 -->
+      <p class="share__lead" v-html="t('share.lead')" />
 
       <div class="share__preview">
         <p v-for="(line, index) in shareLines" :key="index" class="share__line">{{ line }}</p>
       </div>
 
       <p class="share__hint">
-        复制后可直接粘贴到微信、钉钉、飞书等任意聊天窗口，也可以
-        <button type="button" class="share__link" @click="openSite">在浏览器中打开官网</button>
-        。
+        {{ t('share.hintBefore')
+        }}<button type="button" class="share__link" @click="openSite">
+          {{ t('share.openSite') }}
+        </button>
+        {{ t('share.hintAfter') }}
       </p>
     </div>
 
     <template #footer>
-      <AppButton block @click="copyShareText">复制分享文案</AppButton>
+      <AppButton block @click="copyShareText">{{ t('share.copy') }}</AppButton>
     </template>
   </GlassDialog>
 </template>
@@ -118,7 +120,7 @@ async function openSite(): Promise<void> {
   color: #c7cdf0;
 }
 
-.share strong {
+.share :deep(strong) {
   color: #eef2ff;
   font-weight: 600;
 }
@@ -170,7 +172,7 @@ async function openSite(): Promise<void> {
   color: #374151;
 }
 
-:root[data-theme='light'] .share strong {
+:root[data-theme='light'] .share :deep(strong) {
   color: #1f2430;
 }
 

@@ -24,6 +24,7 @@ import LockBackdrop from '@/components/product/LockBackdrop.vue'
 import LockBubbles from '@/components/product/LockBubbles.vue'
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import { useConfirm } from '@/composables/useConfirm'
+import { useI18n } from '@/i18n'
 import {
   closeLockWindow,
   completeLock,
@@ -44,6 +45,7 @@ const finished = ref(false)
 const isPrimary = ref(isPrimaryLockWindow())
 
 const { confirm } = useConfirm()
+const { t, applyLanguageSetting } = useI18n()
 
 const LOCK_DEADLINE_KEY = 'breakly:lock-deadline'
 const LOCK_TOTAL_KEY = 'breakly:lock-total'
@@ -70,8 +72,8 @@ const timeText = computed(() => {
 })
 const primaryLabel = computed(() =>
   lockConfig.value.forceLock
-    ? `⏳ 请等待 ${remaining.value} 秒`
-    : `⏳ 请活动 ${remaining.value} 秒`,
+    ? t('lock.primaryForced', { seconds: remaining.value })
+    : t('lock.primaryMoving', { seconds: remaining.value }),
 )
 
 function pad(value: number): string {
@@ -207,10 +209,10 @@ async function earlyEnd(): Promise<void> {
   if (!isPrimary.value || lockConfig.value.forceLock) return
 
   const confirmed = await confirm({
-    title: '提前结束提醒',
-    message: '活动时间还没到。\n提前结束会影响健康习惯的！\n确定要提前结束吗？',
-    confirmText: '提前结束',
-    cancelText: '继续活动',
+    title: t('lock.confirmEarlyTitle'),
+    message: t('lock.confirmEarlyMessage'),
+    confirmText: t('lock.confirmEarlyConfirm'),
+    cancelText: t('lock.confirmEarlyCancel'),
     tone: 'warn',
   })
   if (!confirmed) return
@@ -241,10 +243,10 @@ async function skip(): Promise<void> {
   if (!isPrimary.value || lockConfig.value.forceLock) return
 
   const confirmed = await confirm({
-    title: '跳过本次提醒',
-    message: '跳过本次不会计入完成次数。\n确定要跳过吗？',
-    confirmText: '跳过',
-    cancelText: '再坚持一下',
+    title: t('lock.confirmSkipTitle'),
+    message: t('lock.confirmSkipMessage'),
+    confirmText: t('lock.confirmSkipConfirm'),
+    cancelText: t('lock.confirmSkipCancel'),
     tone: 'warn',
   })
   if (!confirmed) return
@@ -273,6 +275,7 @@ onMounted(async () => {
     }
     try {
       const config = await getConfig()
+      applyLanguageSetting(config.language)
       soundEnabled.value = config.soundEnabled
       targetVolume.value = Math.min(1, Math.max(0, config.soundVolume / 100))
       fadeMs.value = config.soundFadeMs
@@ -322,12 +325,14 @@ onBeforeUnmount(() => {
 
     <section class="lock-card">
       <div class="lock-emoji" aria-hidden="true">🧘</div>
-      <p class="lock-eyebrow">{{ lockConfig.forceLock ? '强制休息' : '锁屏提醒' }}</p>
-      <h1 class="lock-title">该活动啦！</h1>
-      <p class="lock-subtitle">站起来走走，伸个懒腰<br />活动一下筋骨。</p>
+      <p class="lock-eyebrow">
+        {{ lockConfig.forceLock ? t('lock.forcedEyebrow') : t('lock.normalEyebrow') }}
+      </p>
+      <h1 class="lock-title">{{ t('lock.title') }}</h1>
+      <p class="lock-subtitle">{{ t('lock.subtitleLine1') }}<br />{{ t('lock.subtitleLine2') }}</p>
 
       <div class="ring">
-        <svg class="ring__svg" viewBox="0 0 280 280" role="img" aria-label="剩余时间">
+        <svg class="ring__svg" viewBox="0 0 280 280" role="img" :aria-label="t('lock.ringAria')">
           <circle class="ring__track" cx="140" cy="140" r="120" />
           <circle
             class="ring__progress"
@@ -340,7 +345,7 @@ onBeforeUnmount(() => {
         </svg>
         <div class="ring__center">
           <span class="ring__time">{{ timeText }}</span>
-          <span class="ring__label">倒计时</span>
+          <span class="ring__label">{{ t('lock.countdown') }}</span>
         </div>
       </div>
 
@@ -356,24 +361,24 @@ onBeforeUnmount(() => {
         </button>
 
         <div v-if="!lockConfig.forceLock" class="lock-secondary">
-          <button type="button" @click="snooze">稍后 5 分钟</button>
-          <button type="button" @click="skip">跳过本次</button>
+          <button type="button" @click="snooze">{{ t('lock.snooze') }}</button>
+          <button type="button" @click="skip">{{ t('lock.skip') }}</button>
         </div>
       </template>
 
       <div class="lock-suggestions">
-        <span><i aria-hidden="true">🚶</i>走动一下</span>
-        <span><i aria-hidden="true">💧</i>喝杯热水</span>
-        <span><i aria-hidden="true">👀</i>看看远方</span>
+        <span><i aria-hidden="true">🚶</i>{{ t('lock.suggestWalk') }}</span>
+        <span><i aria-hidden="true">💧</i>{{ t('lock.suggestWater') }}</span>
+        <span><i aria-hidden="true">👀</i>{{ t('lock.suggestDistance') }}</span>
       </div>
 
       <p class="lock-hint">
         {{
           !isPrimary
-            ? '请跟随主屏一起活动，休息结束后会自动关闭。'
+            ? t('lock.hintSecondary')
             : lockConfig.forceLock
-              ? '强制锁屏中，键盘已锁定，请等待倒计时结束。'
-              : '鼠标仍可操作；音量键保持可用。'
+              ? t('lock.hintForced')
+              : t('lock.hintNormal')
         }}
       </p>
     </section>

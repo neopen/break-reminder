@@ -20,6 +20,7 @@ import { storeToRefs } from 'pinia'
 
 import AppButton from '@/components/AppButton.vue'
 import GlassDialog from '@/components/ui/GlassDialog.vue'
+import { useI18n, WEEKDAY_KEYS_MON_FIRST } from '@/i18n'
 import { useAppStore } from '@/stores/app'
 
 const props = defineProps<{ open: boolean }>()
@@ -27,8 +28,9 @@ const emit = defineEmits<{ (event: 'update:open', value: boolean): void }>()
 
 const store = useAppStore()
 const { stats, history } = storeToRefs(store)
+const { t, locale } = useI18n()
 
-const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日']
+const weekdays = computed(() => WEEKDAY_KEYS_MON_FIRST.map((key) => t(key)))
 const MONTHS_BACK = 23
 
 const viewYear = ref(new Date().getFullYear())
@@ -47,7 +49,11 @@ const bounds = computed(() => {
 const canPrev = computed(() => monthIndex(viewYear.value, viewMonth.value) > bounds.value.earliest)
 const canNext = computed(() => monthIndex(viewYear.value, viewMonth.value) < bounds.value.current)
 
-const monthLabel = computed(() => `${viewYear.value} 年 ${viewMonth.value + 1} 月`)
+const monthLabel = computed(() =>
+  new Intl.DateTimeFormat(locale.value, { year: 'numeric', month: 'long' }).format(
+    new Date(viewYear.value, viewMonth.value, 1),
+  ),
+)
 const isCurrentMonth = computed(
   () => monthIndex(viewYear.value, viewMonth.value) === bounds.value.current,
 )
@@ -121,8 +127,8 @@ function close(): void {
 <template>
   <GlassDialog
     :open="open"
-    title="连续打卡"
-    subtitle="近两年每天的活动记录"
+    :title="t('calendar.title')"
+    :subtitle="t('calendar.subtitle')"
     icon="🗓"
     wide
     @update:open="emit('update:open', $event)"
@@ -131,11 +137,11 @@ function close(): void {
       <div class="summary">
         <div class="summary__item">
           <strong>{{ checkedDays }}</strong>
-          <span>近两年打卡天数</span>
+          <span>{{ t('calendar.checkedDays') }}</span>
         </div>
         <div class="summary__item">
           <strong>{{ stats.continuousDays }}</strong>
-          <span>当前连续天数</span>
+          <span>{{ t('calendar.currentStreak') }}</span>
         </div>
       </div>
 
@@ -143,7 +149,7 @@ function close(): void {
         <button
           type="button"
           class="cal-head__nav"
-          aria-label="上个月"
+          :aria-label="t('calendar.prevMonth')"
           :disabled="!canPrev"
           @click="moveMonth(-1)"
         >
@@ -158,14 +164,14 @@ function close(): void {
             class="cal-head__today"
             @click="backToCurrent"
           >
-            回到本月
+            {{ t('calendar.thisMonth') }}
           </button>
         </div>
 
         <button
           type="button"
           class="cal-head__nav"
-          aria-label="下个月"
+          :aria-label="t('calendar.nextMonth')"
           :disabled="!canNext"
           @click="moveMonth(1)"
         >
@@ -174,7 +180,7 @@ function close(): void {
       </div>
 
       <div class="weekdays" aria-hidden="true">
-        <span v-for="weekday in WEEKDAYS" :key="weekday">{{ weekday }}</span>
+        <span v-for="weekday in weekdays" :key="weekday">{{ weekday }}</span>
       </div>
 
       <div class="grid">
@@ -187,7 +193,11 @@ function close(): void {
               `cell--l${cell.level}`,
               { 'cell--today': cell.isToday, 'cell--checked': cell.count > 0 },
             ]"
-            :title="cell.count > 0 ? `${cell.key} · ${cell.count} 次活动` : `${cell.key} · 无记录`"
+            :title="
+              cell.count > 0
+                ? t('calendar.cellTitle', { date: cell.key, count: cell.count })
+                : t('calendar.cellEmpty', { date: cell.key })
+            "
           >
             {{ cell.day }}
           </span>
@@ -195,17 +205,17 @@ function close(): void {
       </div>
 
       <div class="legend">
-        <span>少</span>
+        <span>{{ t('calendar.less') }}</span>
         <i class="legend__swatch cell--l1" />
         <i class="legend__swatch cell--l2" />
         <i class="legend__swatch cell--l3" />
         <i class="legend__swatch cell--l4" />
-        <span>多</span>
+        <span>{{ t('calendar.more') }}</span>
       </div>
     </div>
 
     <template #footer>
-      <AppButton variant="secondary" block @click="close">完成</AppButton>
+      <AppButton variant="secondary" block @click="close">{{ t('common.done') }}</AppButton>
     </template>
   </GlassDialog>
 </template>

@@ -20,15 +20,21 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
+use crate::i18n::{current_lang, tr, Lang};
 use crate::scheduler;
 use crate::state::AppState;
+
+fn tray_tooltip(lang: Lang) -> &'static str {
+    tr(lang, "Breakly - 拒绝久坐", "Breakly - Sit less")
+}
 
 /// 创建托盘图标。左键打开主窗口，右键弹出菜单。
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let menu = build_menu(app)?;
+    let lang = current_lang(app);
 
     let mut builder = TrayIconBuilder::with_id("main-tray")
-        .tooltip("Breakly - 拒绝久坐")
+        .tooltip(tray_tooltip(lang))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(move |tray, event| {
@@ -64,6 +70,8 @@ pub fn refresh_menu(app: &AppHandle) {
     let Some(tray) = app.tray_by_id("main-tray") else {
         return;
     };
+    let lang = current_lang(app);
+    let _ = tray.set_tooltip(Some(tray_tooltip(lang)));
     match build_menu(app) {
         Ok(menu) => {
             let _ = tray.set_menu(Some(menu));
@@ -73,6 +81,7 @@ pub fn refresh_menu(app: &AppHandle) {
 }
 
 fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let lang = current_lang(app);
     let (running, next_at) = {
         let state = app.state::<AppState>();
         (
@@ -81,30 +90,79 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
         )
     };
 
-    let next_label = next_at
-        .map(|value| format!("下次提醒 {}", value.format("%H:%M")))
-        .unwrap_or_else(|| "下次提醒 --:--".to_string());
+    let next_label = match next_at {
+        Some(value) => match lang {
+            Lang::ZhCn => format!("下次提醒 {}", value.format("%H:%M")),
+            Lang::EnUs => format!("Next reminder {}", value.format("%H:%M")),
+        },
+        None => tr(lang, "下次提醒 --:--", "Next reminder --:--").to_string(),
+    };
 
     let next_item = MenuItem::with_id(app, "next-info", next_label, false, None::<&str>)?;
-    let show_item = MenuItem::with_id(app, "show", "显示主窗口", true, None::<&str>)?;
-    let start_item = MenuItem::with_id(app, "start", "开始提醒", !running, None::<&str>)?;
-    let stop_item = MenuItem::with_id(app, "stop", "停止提醒", running, None::<&str>)?;
-    let pause_item = MenuItem::with_id(app, "pause-30", "暂停 30 分钟", running, None::<&str>)?;
-    let pause_today_item =
-        MenuItem::with_id(app, "pause-today", "今天不再提醒", running, None::<&str>)?;
-    let skip_item = MenuItem::with_id(app, "skip", "跳过本次", running, None::<&str>)?;
-    let rest_item = MenuItem::with_id(app, "rest-now", "立即休息", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "quit", "退出应用", true, None::<&str>)?;
+    let show_item = MenuItem::with_id(
+        app,
+        "show",
+        tr(lang, "显示主窗口", "Show main window"),
+        true,
+        None::<&str>,
+    )?;
+    let start_item = MenuItem::with_id(
+        app,
+        "start",
+        tr(lang, "开始提醒", "Start reminders"),
+        !running,
+        None::<&str>,
+    )?;
+    let stop_item = MenuItem::with_id(
+        app,
+        "stop",
+        tr(lang, "停止提醒", "Stop reminders"),
+        running,
+        None::<&str>,
+    )?;
+    let pause_item = MenuItem::with_id(
+        app,
+        "pause-30",
+        tr(lang, "暂停 30 分钟", "Pause 30 min"),
+        running,
+        None::<&str>,
+    )?;
+    let pause_today_item = MenuItem::with_id(
+        app,
+        "pause-today",
+        tr(lang, "今天不再提醒", "Pause today"),
+        running,
+        None::<&str>,
+    )?;
+    let skip_item = MenuItem::with_id(
+        app,
+        "skip",
+        tr(lang, "跳过本次", "Skip"),
+        running,
+        None::<&str>,
+    )?;
+    let rest_item = MenuItem::with_id(
+        app,
+        "rest-now",
+        tr(lang, "立即休息", "Break now"),
+        true,
+        None::<&str>,
+    )?;
+    let quit_item = MenuItem::with_id(
+        app,
+        "quit",
+        tr(lang, "退出应用", "Quit"),
+        true,
+        None::<&str>,
+    )?;
 
-    let snooze_menu = Submenu::with_id(app, "snooze", "稍后提醒", running)?;
+    let snooze_menu = Submenu::with_id(app, "snooze", tr(lang, "稍后提醒", "Snooze"), running)?;
     for minutes in [5, 10, 15, 30] {
-        let item = MenuItem::with_id(
-            app,
-            format!("snooze-{minutes}"),
-            format!("{minutes} 分钟后提醒"),
-            true,
-            None::<&str>,
-        )?;
+        let label = match lang {
+            Lang::ZhCn => format!("{minutes} 分钟后提醒"),
+            Lang::EnUs => format!("Remind me in {minutes} min"),
+        };
+        let item = MenuItem::with_id(app, format!("snooze-{minutes}"), label, true, None::<&str>)?;
         snooze_menu.append(&item)?;
     }
 

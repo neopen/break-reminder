@@ -21,6 +21,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_autostart::ManagerExt as AutostartManagerExt;
 
 use crate::config::AppConfig;
+use crate::i18n::{current_lang, resolve_config, tr, Lang};
 use crate::keyboard;
 use crate::lock;
 use crate::scheduler::{self, SchedulerStatus};
@@ -102,59 +103,102 @@ pub fn get_diagnostics(app: AppHandle) -> Diagnostics {
         .unwrap_or_default();
     let status = scheduler::status(&app);
     let stats = scheduler::refresh_stats(&app);
+    let lang = resolve_config(&config);
 
     let mode = match config.notification_type {
-        crate::config::NotificationType::Desktop => "桌面通知",
-        crate::config::NotificationType::Lock => "锁屏",
+        crate::config::NotificationType::Desktop => tr(lang, "桌面通知", "Desktop notification"),
+        crate::config::NotificationType::Lock => tr(lang, "锁屏", "Lock screen"),
     };
     let next = status.next_at.clone().unwrap_or_else(|| "--".to_string());
     let paused = if status.paused {
-        format!(
-            "是（{} 恢复）",
-            status.paused_until.clone().unwrap_or_default()
-        )
+        match lang {
+            Lang::ZhCn => format!(
+                "是（{} 恢复）",
+                status.paused_until.clone().unwrap_or_default()
+            ),
+            Lang::EnUs => format!(
+                "Yes (resumes at {})",
+                status.paused_until.clone().unwrap_or_default()
+            ),
+        }
     } else {
-        "否".to_string()
+        tr(lang, "否", "No").to_string()
     };
     let generated_at = now_text();
+    let scheduler_state = if status.running {
+        tr(lang, "运行中", "Running")
+    } else {
+        tr(lang, "未运行", "Stopped")
+    };
 
-    let summary = format!(
-        "Breakly v{}（{} {}）\n\
-         生成时间：{}\n\
-         工作时段：{}–{}（{}）\n\
-         提醒间隔：{} 分钟｜休息时长：{} 分钟｜递增休息：{}\n\
-         提醒方式：{}｜强制锁屏：{}｜系统锁屏：{}\n\
-         声音提示：{}｜提醒前预告：{} 秒｜智能免打扰：{}\n\
-         调度状态：{}｜下次提醒：{}｜今天不再提醒：{}\n\
-         今日活动：{}/{}｜连续打卡：{} 天｜本周完成：{}%",
-        info.version,
-        std::env::consts::OS,
-        std::env::consts::ARCH,
-        generated_at,
-        config.start_time,
-        config.end_time,
-        weekday_label(&config.active_days),
-        config.interval_minutes,
-        config.lock_minutes,
-        on_off(config.progressive_break),
-        mode,
-        on_off(config.force_lock),
-        on_off(config.system_lock),
-        on_off(config.sound_enabled),
-        config.pre_notice_seconds,
-        on_off(config.smart_dnd),
-        if status.running {
-            "运行中"
-        } else {
-            "未运行"
-        },
-        next,
-        paused,
-        stats.today_count,
-        stats.daily_target,
-        stats.continuous_days,
-        stats.weekly_rate,
-    );
+    let summary = match lang {
+        Lang::ZhCn => format!(
+            "Breakly v{}（{} {}）\n\
+             生成时间：{}\n\
+             工作时段：{}–{}（{}）\n\
+             提醒间隔：{} 分钟｜休息时长：{} 分钟｜递增休息：{}\n\
+             提醒方式：{}｜强制锁屏：{}｜系统锁屏：{}\n\
+             声音提示：{}｜提醒前预告：{} 秒｜智能免打扰：{}\n\
+             调度状态：{}｜下次提醒：{}｜今天不再提醒：{}\n\
+             今日活动：{}/{}｜连续打卡：{} 天｜本周完成：{}%",
+            info.version,
+            std::env::consts::OS,
+            std::env::consts::ARCH,
+            generated_at,
+            config.start_time,
+            config.end_time,
+            weekday_label(&config.active_days, lang),
+            config.interval_minutes,
+            config.lock_minutes,
+            on_off(config.progressive_break, lang),
+            mode,
+            on_off(config.force_lock, lang),
+            on_off(config.system_lock, lang),
+            on_off(config.sound_enabled, lang),
+            config.pre_notice_seconds,
+            on_off(config.smart_dnd, lang),
+            scheduler_state,
+            next,
+            paused,
+            stats.today_count,
+            stats.daily_target,
+            stats.continuous_days,
+            stats.weekly_rate,
+        ),
+        Lang::EnUs => format!(
+            "Breakly v{} ({} {})\n\
+             Generated: {}\n\
+             Work hours: {}–{} ({})\n\
+             Interval: {} min | Break length: {} min | Progressive breaks: {}\n\
+             Reminder mode: {} | Force lock: {} | System lock: {}\n\
+             Alert sound: {} | Pre-notice: {} s | Smart DND: {}\n\
+             Scheduler: {} | Next reminder: {} | Paused today: {}\n\
+             Today: {}/{} | Streak: {} days | This week: {}%",
+            info.version,
+            std::env::consts::OS,
+            std::env::consts::ARCH,
+            generated_at,
+            config.start_time,
+            config.end_time,
+            weekday_label(&config.active_days, lang),
+            config.interval_minutes,
+            config.lock_minutes,
+            on_off(config.progressive_break, lang),
+            mode,
+            on_off(config.force_lock, lang),
+            on_off(config.system_lock, lang),
+            on_off(config.sound_enabled, lang),
+            config.pre_notice_seconds,
+            on_off(config.smart_dnd, lang),
+            scheduler_state,
+            next,
+            paused,
+            stats.today_count,
+            stats.daily_target,
+            stats.continuous_days,
+            stats.weekly_rate,
+        ),
+    };
 
     Diagnostics {
         version: info.version.to_string(),
@@ -170,24 +214,31 @@ fn now_text() -> String {
     now.format("%Y-%m-%d %H:%M:%S").to_string()
 }
 
-fn on_off(value: bool) -> &'static str {
-    if value {
-        "开"
-    } else {
-        "关"
+fn on_off(value: bool, lang: Lang) -> &'static str {
+    match (value, lang) {
+        (true, Lang::ZhCn) => "开",
+        (false, Lang::ZhCn) => "关",
+        (true, Lang::EnUs) => "On",
+        (false, Lang::EnUs) => "Off",
     }
 }
 
-fn weekday_label(days: &[u8]) -> String {
-    const NAMES: [&str; 7] = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+fn weekday_label(days: &[u8], lang: Lang) -> String {
+    const ZH_NAMES: [&str; 7] = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+    const EN_NAMES: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
     if days.len() >= 7 {
-        return "每天".to_string();
+        return tr(lang, "每天", "Every day").to_string();
     }
+    let names = match lang {
+        Lang::ZhCn => &ZH_NAMES,
+        Lang::EnUs => &EN_NAMES,
+    };
+    let separator = tr(lang, "、", ", ");
     days.iter()
-        .filter_map(|day| NAMES.get(*day as usize).copied())
+        .filter_map(|day| names.get(*day as usize).copied())
         .collect::<Vec<_>>()
-        .join("、")
+        .join(separator)
 }
 
 #[tauri::command]
@@ -263,7 +314,8 @@ pub async fn close_lock_window(app: AppHandle) -> Result<(), String> {
 #[tauri::command]
 pub fn open_main_window(app: AppHandle) -> Result<(), String> {
     let Some(window) = app.get_webview_window("main") else {
-        return Err("主窗口不存在".to_string());
+        let lang = current_lang(&app);
+        return Err(tr(lang, "主窗口不存在", "Main window does not exist").to_string());
     };
 
     window.show().map_err(|error| error.to_string())?;

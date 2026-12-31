@@ -16,6 +16,7 @@
 
 mod commands;
 mod config;
+mod i18n;
 mod keyboard;
 mod lock;
 mod logger;
@@ -100,12 +101,13 @@ pub fn run() {
             }
 
             let config = store::load_config(&paths.config);
+            let lang = i18n::resolve_config(&config);
             let mut stats = store::load_stats(&paths.stats);
             let now = chrono::Local::now();
             let mut changed = stats.rollover(now);
             changed |= stats.fix_streak(now);
             if changed {
-                let _ = store::save_stats(&paths.stats, &stats);
+                let _ = store::save_stats(&paths.stats, &stats, lang);
             }
 
             let auto_start_reminders = config.auto_start_reminders;
@@ -131,6 +133,7 @@ pub fn run() {
                 }
             }
 
+            i18n::sync_window_titles(handle);
             tray::create(handle)?;
             scheduler::spawn_resume_watcher(handle.clone());
 

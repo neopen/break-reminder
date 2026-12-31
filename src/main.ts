@@ -14,13 +14,22 @@
  * limitations under the License.
  */
 
-import { createApp } from 'vue'
+import { createApp, watch } from 'vue'
 import { createPinia } from 'pinia'
 
 import App from './App.vue'
+import { locale, t } from './i18n'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/theme-light.css'
+
+watch(
+  locale,
+  () => {
+    document.title = t('app.documentTitle')
+  },
+  { immediate: true },
+)
 
 const app = createApp(App)
 app.use(createPinia())

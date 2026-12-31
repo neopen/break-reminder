@@ -25,12 +25,14 @@ import GuideDialog from '@/components/product/GuideDialog.vue'
 import PrivacyDialog from '@/components/product/PrivacyDialog.vue'
 import TermsDialog from '@/components/product/TermsDialog.vue'
 import { useToast } from '@/composables/useToast'
+import { useI18n } from '@/i18n'
 import { describeError } from '@/utils/error'
 import { openExternalLink } from '@/utils/openExternal'
 
 const { show } = useToast()
+const { t } = useI18n()
 
-const version = ref('1.3.0')
+const version = ref('1.4.0')
 const checking = ref(false)
 const installing = ref(false)
 const available = ref<{ version: string } | null>(null)
@@ -41,7 +43,9 @@ const guideOpen = ref(false)
 let pendingUpdate: Update | null = null
 
 const installLabel = computed(() =>
-  available.value ? `安装 v${available.value.version}` : '安装更新',
+  available.value
+    ? t('about.installVersion', { version: available.value.version })
+    : t('about.installUpdate'),
 )
 
 onMounted(async () => {
@@ -58,7 +62,7 @@ async function openLink(url: string): Promise<void> {
   try {
     await openExternalLink(url)
   } catch (cause) {
-    show(`打开链接失败：${describeError(cause)}`, 'danger')
+    show(t('about.openLinkError', { error: describeError(cause) }), 'danger')
   }
 }
 
@@ -70,18 +74,18 @@ async function checkForUpdates(silent = false): Promise<void> {
     pendingUpdate = await check()
     if (pendingUpdate) {
       available.value = { version: pendingUpdate.version }
-      if (!silent) show(`发现新版本 v${pendingUpdate.version}`, 'info')
+      if (!silent) show(t('about.newVersionFound', { version: pendingUpdate.version }), 'info')
     } else {
       available.value = null
-      if (!silent) show('当前已是最新版本', 'ok')
+      if (!silent) show(t('about.upToDate'), 'ok')
     }
   } catch (cause) {
     const detail = describeError(cause)
     if (/valid release JSON|not found|404/i.test(detail)) {
       available.value = null
-      if (!silent) show('当前没有可用的发布版本', 'info')
+      if (!silent) show(t('about.noRelease'), 'info')
     } else if (!silent) {
-      show('检查更新失败：网络异常，稍后再试', 'danger')
+      show(t('about.checkFailed'), 'danger')
     }
   } finally {
     checking.value = false
@@ -96,7 +100,7 @@ async function installUpdate(): Promise<void> {
     await pendingUpdate.downloadAndInstall()
     await relaunch()
   } catch (cause) {
-    show(`安装更新失败：${describeError(cause)}`, 'danger')
+    show(t('about.installFailed', { error: describeError(cause) }), 'danger')
   } finally {
     installing.value = false
   }
@@ -109,18 +113,24 @@ async function installUpdate(): Promise<void> {
 
     <div class="about-bar__center">
       <button type="button" class="about-bar__link" @click="openLink('https://helpenx.com/')">
-        关于我
+        {{ t('about.aboutMe') }}
       </button>
       <span class="about-bar__sep" aria-hidden="true">·</span>
       <button type="button" class="about-bar__link" @click="openLink('https://helpoke.com/')">
-        在线工具
+        {{ t('about.tools') }}
       </button>
       <span class="about-bar__sep" aria-hidden="true">·</span>
-      <button type="button" class="about-bar__link" @click="privacyOpen = true">隐私承诺</button>
+      <button type="button" class="about-bar__link" @click="privacyOpen = true">
+        {{ t('about.privacy') }}
+      </button>
       <span class="about-bar__sep" aria-hidden="true">·</span>
-      <button type="button" class="about-bar__link" @click="termsOpen = true">服务条款</button>
+      <button type="button" class="about-bar__link" @click="termsOpen = true">
+        {{ t('about.terms') }}
+      </button>
       <span class="about-bar__sep" aria-hidden="true">·</span>
-      <button type="button" class="about-bar__link" @click="guideOpen = true">使用说明</button>
+      <button type="button" class="about-bar__link" @click="guideOpen = true">
+        {{ t('about.guide') }}
+      </button>
     </div>
 
     <div class="about-bar__right">
@@ -131,7 +141,7 @@ async function installUpdate(): Promise<void> {
         :disabled="installing"
         @click="installUpdate"
       >
-        {{ installing ? '安装中…' : installLabel }}
+        {{ installing ? t('about.installing') : installLabel }}
       </button>
       <button
         type="button"
@@ -139,12 +149,12 @@ async function installUpdate(): Promise<void> {
         :disabled="checking"
         @click="checkForUpdates()"
       >
-        {{ checking ? '检查中…' : '检查更新' }}
+        {{ checking ? t('about.checking') : t('about.checkUpdate') }}
         <span
           v-if="available && !checking"
           class="about-bar__dot"
           role="status"
-          aria-label="有新版本"
+          :aria-label="t('about.newVersionDot')"
         ></span>
       </button>
     </div>

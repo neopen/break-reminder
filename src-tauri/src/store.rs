@@ -21,6 +21,7 @@ use serde::{de::DeserializeOwned, Serialize};
 use tauri::{AppHandle, Manager};
 
 use crate::config::AppConfig;
+use crate::i18n::{current_lang, Lang};
 use crate::stats::Stats;
 
 pub struct StorePaths {
@@ -29,13 +30,20 @@ pub struct StorePaths {
 }
 
 pub fn init(app: &AppHandle) -> Result<StorePaths, String> {
+    let lang = current_lang(app);
     let dir = app
         .path()
         .app_data_dir()
-        .map_err(|error| format!("获取应用数据目录失败: {error}"))?
+        .map_err(|error| match lang {
+            Lang::ZhCn => format!("获取应用数据目录失败: {error}"),
+            Lang::EnUs => format!("Failed to locate app data directory: {error}"),
+        })?
         .join("data");
 
-    fs::create_dir_all(&dir).map_err(|error| format!("创建数据目录失败: {error}"))?;
+    fs::create_dir_all(&dir).map_err(|error| match lang {
+        Lang::ZhCn => format!("创建数据目录失败: {error}"),
+        Lang::EnUs => format!("Failed to create data directory: {error}"),
+    })?;
 
     Ok(StorePaths {
         config: dir.join("config.json"),
@@ -51,11 +59,18 @@ pub fn is_autostart_disabled(app: &AppHandle) -> bool {
 }
 
 pub fn set_autostart_disabled(app: &AppHandle, disabled: bool) -> Result<(), String> {
+    let lang = current_lang(app);
     let marker = init(app)?.config.with_file_name("autostart-disabled");
     if disabled {
-        fs::write(&marker, b"1").map_err(|error| format!("写入开机启动标记失败: {error}"))
+        fs::write(&marker, b"1").map_err(|error| match lang {
+            Lang::ZhCn => format!("写入开机启动标记失败: {error}"),
+            Lang::EnUs => format!("Failed to write launch-at-login marker: {error}"),
+        })
     } else if marker.exists() {
-        fs::remove_file(&marker).map_err(|error| format!("清除开机启动标记失败: {error}"))
+        fs::remove_file(&marker).map_err(|error| match lang {
+            Lang::ZhCn => format!("清除开机启动标记失败: {error}"),
+            Lang::EnUs => format!("Failed to clear launch-at-login marker: {error}"),
+        })
     } else {
         Ok(())
     }
@@ -69,12 +84,12 @@ pub fn load_stats(path: &Path) -> Stats {
     load_json::<Stats>(path).unwrap_or_default()
 }
 
-pub fn save_config(path: &Path, config: &AppConfig) -> Result<(), String> {
-    save_json(path, config)
+pub fn save_config(path: &Path, config: &AppConfig, lang: Lang) -> Result<(), String> {
+    save_json(path, config, lang)
 }
 
-pub fn save_stats(path: &Path, stats: &Stats) -> Result<(), String> {
-    save_json(path, stats)
+pub fn save_stats(path: &Path, stats: &Stats, lang: Lang) -> Result<(), String> {
+    save_json(path, stats, lang)
 }
 
 fn load_json<T: DeserializeOwned>(path: &Path) -> Option<T> {
@@ -88,15 +103,24 @@ fn load_json<T: DeserializeOwned>(path: &Path) -> Option<T> {
     }
 }
 
-fn save_json<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
+fn save_json<T: Serialize>(path: &Path, value: &T, lang: Lang) -> Result<(), String> {
     let content = serde_json::to_vec_pretty(value).map_err(|error| error.to_string())?;
     let temp = path.with_extension("tmp");
 
-    fs::write(&temp, content).map_err(|error| format!("写入临时文件失败: {error}"))?;
+    fs::write(&temp, content).map_err(|error| match lang {
+        Lang::ZhCn => format!("写入临时文件失败: {error}"),
+        Lang::EnUs => format!("Failed to write temporary file: {error}"),
+    })?;
 
     if path.exists() {
-        fs::remove_file(path).map_err(|error| format!("删除旧数据文件失败: {error}"))?;
+        fs::remove_file(path).map_err(|error| match lang {
+            Lang::ZhCn => format!("删除旧数据文件失败: {error}"),
+            Lang::EnUs => format!("Failed to remove old data file: {error}"),
+        })?;
     }
 
-    fs::rename(&temp, path).map_err(|error| format!("替换数据文件失败: {error}"))
+    fs::rename(&temp, path).map_err(|error| match lang {
+        Lang::ZhCn => format!("替换数据文件失败: {error}"),
+        Lang::EnUs => format!("Failed to replace data file: {error}"),
+    })
 }

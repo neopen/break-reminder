@@ -46,6 +46,18 @@ pub enum ThemeMode {
     System,
 }
 
+/// 界面语言；System 跟随操作系统语言。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub enum LanguageSetting {
+    #[default]
+    #[serde(rename = "system")]
+    System,
+    #[serde(rename = "zh-CN")]
+    ZhCn,
+    #[serde(rename = "en-US")]
+    EnUs,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct TimeRange {
@@ -184,6 +196,8 @@ pub struct AppConfig {
     pub progressive_break: bool,
     /// 界面主题
     pub theme: ThemeMode,
+    /// 界面语言
+    pub language: LanguageSetting,
     /// 提示音音量 0–100
     pub sound_volume: u8,
     /// 提示音渐入时长（毫秒），0 表示不渐入
@@ -211,6 +225,7 @@ impl Default for AppConfig {
             active_days: (0..5).collect(),
             progressive_break: true,
             theme: ThemeMode::System,
+            language: LanguageSetting::System,
             sound_volume: 70,
             sound_fade_ms: 2000,
             do_not_disturb: DoNotDisturb::default(),
