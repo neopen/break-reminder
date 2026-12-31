@@ -163,7 +163,10 @@ fn start_inner(app: &AppHandle, manual: bool) -> Result<(), String> {
 
 pub fn stop(app: &AppHandle) {
     let state = app.state::<AppState>();
-    state.scheduler.manual_override.store(false, Ordering::SeqCst);
+    state
+        .scheduler
+        .manual_override
+        .store(false, Ordering::SeqCst);
     state.scheduler.running.store(false, Ordering::SeqCst);
     state.scheduler.generation.fetch_add(1, Ordering::SeqCst);
     state.scheduler.skip_streak.store(0, Ordering::SeqCst);

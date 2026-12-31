@@ -228,8 +228,8 @@ mod imp {
     use core_foundation::base::TCFType;
     use core_foundation::runloop::{kCFRunLoopCommonModes, kCFRunLoopDefaultMode, CFRunLoop};
     use core_graphics::event::{
-        CGEventTap, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement, CGEventType,
-        CallbackResult, EventField,
+        CGEvent, CGEventTap, CGEventTapLocation, CGEventTapOptions, CGEventTapPlacement,
+        CGEventTapProxy, CGEventType, CallbackResult, EventField,
     };
 
     static INSTALLED: AtomicBool = AtomicBool::new(false);
@@ -284,7 +284,9 @@ mod imp {
         let handle = std::thread::Builder::new()
             .name("hc-keyboard-tap".into())
             .spawn(move || {
-                let callback = |_proxy, event_type, event| match event_type {
+                let callback = |_proxy: CGEventTapProxy,
+                                event_type: CGEventType,
+                                event: &CGEvent| match event_type {
                     CGEventType::TapDisabledByTimeout | CGEventType::TapDisabledByUserInput => {
                         // 系统可能因回调超时或用户输入临时停用事件监听，这里尝试恢复。
                         let port = TAP_PORT.load(Ordering::SeqCst);
@@ -487,9 +489,9 @@ mod imp {
                     display,
                     root,
                     0,
+                    GRAB_MODE_ASYNC,
+                    GRAB_MODE_ASYNC,
                     CURRENT_TIME,
-                    GRAB_MODE_ASYNC,
-                    GRAB_MODE_ASYNC,
                 );
                 if status != GRAB_SUCCESS {
                     (xlib.XCloseDisplay)(display);
@@ -508,7 +510,7 @@ mod imp {
                         (xlib.XNextEvent)(display, &mut event);
                         let event_type = event.type_;
                         if event_type == KeyPress || event_type == KeyRelease {
-                            let keycode = event.key.keycode;
+                            let keycode = event.key.keycode as x11_dl::xlib::KeyCode;
                             if volume_keycodes.contains(&keycode) {
                                 if let Some(test) = xtest.as_ref() {
                                     // XTest 合成事件同样遵循主动键盘抓取。先释放抓取，
@@ -525,9 +527,9 @@ mod imp {
                                         display,
                                         root,
                                         0,
+                                        GRAB_MODE_ASYNC,
+                                        GRAB_MODE_ASYNC,
                                         CURRENT_TIME,
-                                        GRAB_MODE_ASYNC,
-                                        GRAB_MODE_ASYNC,
                                     );
                                     if status != GRAB_SUCCESS {
                                         INSTALLED.store(false, Ordering::SeqCst);

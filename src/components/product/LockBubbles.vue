@@ -181,10 +181,7 @@ function createBubble(laneX: number, side: Side): Bubble {
     popY: randomInt(84, 140),
     drift: randomBetween(-12, 12),
     // 字号与气泡尺寸同步放大，同时按单词长度与气泡内可用宽度限制，保证单词单行完整显示
-    fontSize: Math.max(
-      10,
-      Math.round(Math.min(size * 0.24, (size * 0.86) / (length * 0.62), 24)),
-    ),
+    fontSize: Math.max(10, Math.round(Math.min(size * 0.24, (size * 0.86) / (length * 0.62), 24))),
     duration,
     phase: 'rising',
   }
