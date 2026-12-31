@@ -144,6 +144,7 @@ fn start_inner(app: &AppHandle, manual: bool) -> Result<(), String> {
 
     let next = now + Duration::minutes(config.interval_minutes as i64);
     state.scheduler.deferred_seconds.store(0, Ordering::SeqCst);
+    state.scheduler.skip_streak.store(0, Ordering::SeqCst);
     *state
         .scheduler
         .next_at
@@ -165,6 +166,7 @@ pub fn stop(app: &AppHandle) {
     state.scheduler.manual_override.store(false, Ordering::SeqCst);
     state.scheduler.running.store(false, Ordering::SeqCst);
     state.scheduler.generation.fetch_add(1, Ordering::SeqCst);
+    state.scheduler.skip_streak.store(0, Ordering::SeqCst);
 
     if let Ok(mut slot) = state.scheduler.next_at.lock() {
         *slot = None;
@@ -223,6 +225,14 @@ fn is_paused(app: &AppHandle, now: DateTime<Local>) -> bool {
         }
         None => false,
     }
+}
+
+/// 清零递增休息的累计跳过次数；仅手动点击跳过会累加，其他被动错过场景需重置。
+fn reset_skip_streak(app: &AppHandle) {
+    app.state::<AppState>()
+        .scheduler
+        .skip_streak
+        .store(0, Ordering::SeqCst);
 }
 
 /// 本次休息的实际时长；开启递增休息后，连续跳过会逐步延长 1–3 分钟。
@@ -819,14 +829,17 @@ async fn run_loop(app: AppHandle, generation: u64) {
         let config = current_config(&app);
         let now = Local::now();
 
-        // 锁屏期间跳过本次提醒，不弹窗也不计入统计。
+        // 锁屏期间跳过本次提醒，不弹窗也不计入统计；被动错过不计入递增休息。
         if is_system_locked() {
+            reset_skip_streak(&app);
             schedule_next(&app, &config, now);
             continue;
         }
 
         // 免打扰期间暂停计时：从免打扰结束时刻起重新开始一个完整间隔。
+        // 免打扰期间错过的提醒不视为用户跳过，清除递增休息累计并重新计数。
         if config.do_not_disturb.is_active(now.time()) {
+            reset_skip_streak(&app);
             match config.do_not_disturb.active_end_at(now.time()) {
                 Some(end) => {
                     let mut resume = now.date_naive().and_time(end);
