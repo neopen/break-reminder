@@ -48,18 +48,18 @@ interface Bubble {
 
 const WORDS: readonly Word[] = wordList
 
-const MIN_BUBBLES = 5
-const MAX_BUBBLES = 10
+/** 屏幕上最多同时存在的上升气泡数量（已爆开的不计入） */
+const MAX_ACTIVE_BUBBLES = 5
 /** 气泡上浮时长（秒），放慢节奏避免晃眼 */
 const MIN_RISE_SECS = 9
 const MAX_RISE_SECS = 15
 /** 爆开后中文翻译停留时长 */
-const POP_HOLD_MS = 2000
+const POP_HOLD_MS = 3000
 /**
  * 左右两侧交替冒泡的间隔：每次只冒出一个，严格按左、右、左、右的顺序。
- * 配合 9–15 秒的上浮与 2 秒停留，屏上数量稳定落在 5–10 个。
+ * 上升中的气泡最多同时保持 5 个，爆开后的翻译不计入该限制。
  */
-const SPAWN_INTERVAL_MS = 2000
+const SPAWN_INTERVAL_MS = 3000
 /** 屏幕左右两侧的安全边距（像素） */
 const EDGE_PX = 36
 /** 锁屏卡片半宽（240）加上阴影与呼吸空间，气泡只在两侧出现 */
@@ -93,9 +93,9 @@ function buildLayout(): Layout {
   const rightCap = Math.floor(rightWidth / LANE_FOOTPRINT_PX)
   const totalCap = leftCap + rightCap
 
-  // 屏幕过窄放不下两侧时退回全宽均分，保证至少 5 个气泡
-  if (totalCap < MIN_BUBBLES) {
-    const count = MIN_BUBBLES
+  // 屏幕过窄放不下两侧时退回全宽均分，保证 5 个上升气泡的泳道
+  if (totalCap < MAX_ACTIVE_BUBBLES) {
+    const count = MAX_ACTIVE_BUBBLES
     const lanes = Array.from({ length: count }, (_, index) => ((index + 0.5) / count) * width)
     return {
       viewportWidth: width,
@@ -105,7 +105,7 @@ function buildLayout(): Layout {
     }
   }
 
-  const target = randomInt(MIN_BUBBLES, Math.min(MAX_BUBBLES, totalCap))
+  const target = MAX_ACTIVE_BUBBLES
   let leftCount = Math.round(target * (leftCap / totalCap))
   leftCount = Math.min(leftCap, Math.max(target - rightCap, leftCount))
   if (leftCount === 0 && leftCap > 0 && target > 1) leftCount = 1
@@ -201,13 +201,14 @@ function spawnBubble(laneX: number, side: Side): void {
  * 只有真正生成气泡后才切换到另一侧，确保实际冒泡顺序严格保持左、右、左、右。
  */
 function spawnTick(): void {
-  if (bubbles.value.length >= layout.targetCount) return
+  const rising = bubbles.value.filter((bubble) => bubble.phase === 'rising')
+  if (rising.length >= MAX_ACTIVE_BUBBLES) return
 
   const side = nextSide
   const lanes = side === 'left' ? layout.leftLanes : layout.rightLanes
   if (lanes.length === 0) return
 
-  const occupied = new Set(bubbles.value.map((bubble) => bubble.laneX))
+  const occupied = new Set(rising.map((bubble) => bubble.laneX))
   const freeLane = lanes.find((laneX) => !occupied.has(laneX))
   if (freeLane === undefined) return
 
@@ -473,7 +474,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   backdrop-filter: blur(10px) saturate(130%);
   transform: translate(-50%, -50%);
-  animation: bubble-translation 2s ease forwards;
+  animation: bubble-translation 3s ease forwards;
 }
 
 @keyframes bubble-translation {
