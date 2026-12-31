@@ -32,6 +32,11 @@ project, unless explicitly stated otherwise.
   Copyright: Evan You and Vite Contributors
   https://vitejs.dev/
 
+- ECDICT（锁屏气泡词条数据）
+  License: MIT
+  Copyright: Yan and ECDICT Contributors
+  https://github.com/skywind3000/ECDICT
+
 - Other Rust crates and npm packages
   See Cargo.lock / package-lock.json and the generated third-party
   license report for the full list.
