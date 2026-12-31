@@ -15,7 +15,7 @@
  * limitations under the License.
  */
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import wordList from '@/data/bubbleWords.json'
 import { useI18n } from '@/i18n'
@@ -49,15 +49,25 @@ interface Bubble {
 
 const WORDS: readonly Word[] = wordList
 const { locale } = useI18n()
-/** 单词表为英文单词 + 中文释义，仅中文环境展示释义，英文环境只保留气泡爆开动效 */
-const showTranslation = computed(() => locale.value === 'zh-CN')
+
+/**
+ * 气泡与爆开释义按界面语言互换方向：
+ * 中文环境漂浮英文单词、爆开显示中文释义；英文环境漂浮中文词、爆开显示对应英文。
+ */
+function bubbleText(word: Word): string {
+  return locale.value === 'zh-CN' ? word.en : word.zh
+}
+
+function translationText(word: Word): string {
+  return locale.value === 'zh-CN' ? word.zh : word.en
+}
 
 /** 屏幕上最多同时存在的上升气泡数量（已爆开的不计入） */
 const MAX_ACTIVE_BUBBLES = 5
 /** 气泡上浮时长（秒），放慢节奏避免晃眼 */
 const MIN_RISE_SECS = 9
 const MAX_RISE_SECS = 15
-/** 爆开后中文翻译停留时长 */
+/** 爆开后翻译停留时长 */
 const POP_HOLD_MS = 3000
 /**
  * 左右两侧交替冒泡的间隔：每次只冒出一个，严格按左、右、左、右的顺序。
@@ -68,7 +78,7 @@ const SPAWN_INTERVAL_MS = 3000
 const EDGE_PX = 36
 /** 锁屏卡片半宽（240）加上阴影与呼吸空间，气泡只在两侧出现 */
 const CARD_HALF_PX = 268
-/** 单个气泡与中文标签所需的横向占位（像素） */
+/** 单个气泡与翻译标签所需的横向占位（像素） */
 const LANE_FOOTPRINT_PX = 120
 
 interface Layout {
@@ -170,9 +180,16 @@ function pickWord(): Word {
 function createBubble(laneX: number, side: Side): Bubble {
   const word = pickWord()
   const duration = randomBetween(MIN_RISE_SECS, MAX_RISE_SECS)
-  const length = word.en.length
-  // 单词越长气泡越大，短词保持小巧；上限与泳道宽度匹配，避免相邻重叠
-  const size = Math.min(104, Math.max(72, 56 + length * 6 + randomInt(-2, 2)))
+  const chinese = locale.value === 'zh-CN'
+  const text = chinese ? word.en : word.zh
+  const length = text.length
+  // 词越长气泡越大，短词保持小巧；上限与泳道宽度匹配，避免相邻重叠
+  const baseSize = chinese ? 56 + length * 6 : 64 + length * 5
+  const size = Math.min(104, Math.max(72, baseSize + randomInt(-2, 2)))
+  // 中文单字宽度约等于字号，英文按平均字宽折算；同时限制字号与气泡内可用宽度，保证单行完整显示
+  const unitsPerChar = chinese ? 0.62 : 1.05
+  const maxFontSize = chinese ? 24 : 22
+  const minFontSize = chinese ? 10 : 12
 
   return {
     id: (seq += 1),
@@ -184,8 +201,10 @@ function createBubble(laneX: number, side: Side): Bubble {
     side,
     popY: randomInt(84, 140),
     drift: randomBetween(-12, 12),
-    // 字号与气泡尺寸同步放大，同时按单词长度与气泡内可用宽度限制，保证单词单行完整显示
-    fontSize: Math.max(10, Math.round(Math.min(size * 0.24, (size * 0.86) / (length * 0.62), 24))),
+    fontSize: Math.max(
+      minFontSize,
+      Math.round(Math.min(size * 0.24, (size * 0.86) / (length * unitsPerChar), maxFontSize)),
+    ),
     duration,
     phase: 'rising',
   }
@@ -300,7 +319,7 @@ onBeforeUnmount(() => {
         <div class="bubble-rise">
           <div class="bubble" :style="surfaceStyle(bubble)">
             <span class="bubble__word" :style="{ fontSize: `${bubble.fontSize}px` }">
-              {{ bubble.word.en }}
+              {{ bubbleText(bubble.word) }}
             </span>
           </div>
         </div>
@@ -308,8 +327,12 @@ onBeforeUnmount(() => {
 
       <div v-else class="bubble-pop" :style="popStyle(bubble)">
         <span class="bubble-burst" />
-        <span v-if="showTranslation" class="bubble-translation" :style="translationStyle(bubble)">
-          {{ bubble.word.zh }}
+        <span
+          class="bubble-translation"
+          :class="{ 'bubble-translation--en': locale !== 'zh-CN' }"
+          :style="translationStyle(bubble)"
+        >
+          {{ translationText(bubble.word) }}
         </span>
       </div>
     </template>
@@ -476,6 +499,12 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(10px) saturate(130%);
   transform: translate(-50%, -50%);
   animation: bubble-translation 3s ease forwards;
+}
+
+/* 英文释义较长，略微缩小字号避免标签横向超出泳道 */
+.bubble-translation--en {
+  padding: 6px 12px;
+  font-size: 13px;
 }
 
 @keyframes bubble-translation {
