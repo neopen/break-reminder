@@ -247,7 +247,7 @@ mod imp {
         fn CGEventTapEnable(tap: *mut c_void, enable: bool);
     }
 
-    #[link(name = "HIServices", kind = "framework")]
+    #[link(name = "ApplicationServices", kind = "framework")]
     extern "C" {
         fn AXIsProcessTrusted() -> u8;
     }
