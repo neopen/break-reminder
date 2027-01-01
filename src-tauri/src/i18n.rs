@@ -39,13 +39,6 @@ impl Lang {
             Self::EnUs
         }
     }
-
-    pub fn code(self) -> &'static str {
-        match self {
-            Self::ZhCn => "zh-CN",
-            Self::EnUs => "en-US",
-        }
-    }
 }
 
 /// 按当前语言返回对应文案。
